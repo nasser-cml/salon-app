@@ -17,6 +17,15 @@ android {
         versionCode = numeroVersion
         versionName = "0.1.$numeroVersion"
     }
+    val cleEssai = rootProject.file("essai.keystore")
+    if (cleEssai.exists()) {
+        signingConfigs.getByName("debug") {
+            storeFile = cleEssai
+            storePassword = "android"
+            keyAlias = "essai"
+            keyPassword = "android"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -21,10 +21,16 @@ jobs:
         with:
           gradle-version: "8.9"
       # Garde la même clé d'essai pour que les mises à jour s'installent.
+      # À remplacer par la clé définitive (secret GitHub) avant l'ouverture aux clientes.
       - uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: cle-essai-v1
+          path: essai.keystore
+          key: cle-essai-v2
+      - name: Créer la clé d'essai si besoin
+        run: |
+          [ -f essai.keystore ] || keytool -genkeypair -keystore essai.keystore \
+            -storepass android -keypass android -alias essai -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Essai"
       - run: gradle :app:assembleDebug --stacktrace
       - run: cp app/build/outputs/apk/debug/app-debug.apk salon-app.apk
       - name: Activer le téléphone virtuel
