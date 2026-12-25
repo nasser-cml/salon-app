@@ -54,6 +54,7 @@ function ouvrir() {
   scrollTo(0, 0);
 }
 function changerAcces(oui) {
+  if (proprietaire === oui) return;
   proprietaire = oui;
   salon.changerAcces(!!oui);
   $('proprietaire').hidden = !oui;
@@ -146,12 +147,18 @@ onAuthStateChanged(auth, (u) => {
   if (!u) { voir('acces'); return; }
   $('mdp').value = '';
   voir('attente');
-  suivis.push(onSnapshot(doc(base, 'clientes', u.uid), (d) => {
+  // Une absence lue dans la copie locale doit être confirmée par le serveur.
+  const confirme = { includeMetadataChanges: true };
+  let derniere = '';
+  suivis.push(onSnapshot(doc(base, 'clientes', u.uid), confirme, (d) => {
     if (!d.exists() && d.metadata.fromCache) return;
+    const version = JSON.stringify(d.data({ serverTimestamps: 'estimate' }) || null);
+    if (version === derniere) return;
+    derniere = version;
     fiche = d.exists() ? d.data({ serverTimestamps: 'estimate' }) : false;
     afficherFiche();
   }, (e) => erreur(message(e))));
-  suivis.push(onSnapshot(doc(base, 'admins', u.uid), (d) => {
+  suivis.push(onSnapshot(doc(base, 'admins', u.uid), confirme, (d) => {
     if (d.exists() || !d.metadata.fromCache) changerAcces(d.exists());
   }, () => changerAcces(false)));
 });

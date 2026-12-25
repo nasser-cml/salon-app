@@ -305,7 +305,7 @@ export function demarrerSalon(base) {
   $('chercher').oninput = dessinerGestion;
 
   // ---- Lecture en temps réel ----
-  const lire = (reference, suite) => onSnapshot(reference, suite, () => {});
+  const lire = (reference, suite) => onSnapshot(reference, { includeMetadataChanges: true }, suite, () => {});
   lire(query(collection(base, 'modeles'), orderBy('ajouteLe', 'desc')), (s) => {
     if (s.empty && s.metadata.fromCache && modeles === null) return;
     const premiere = modeles === null;
@@ -344,6 +344,7 @@ export function demarrerSalon(base) {
       clientes = null;
       if (admin) {
         arretClientes = lire(query(collection(base, 'clientes'), orderBy('inscriteLe', 'desc')), (s) => {
+          if (s.empty && s.metadata.fromCache) return;
           clientes = s.docs.map((d) => d.data({ serverTimestamps: 'estimate' }));
           dessinerGestion();
         });
