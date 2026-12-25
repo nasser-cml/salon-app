@@ -21,6 +21,8 @@
     <p class="slogan">La beauté entre des mains d'or</p>
     <a class="bouton" href="#agenda">Prendre rendez-vous</a>
     <a class="bouton contour" href="#modeles">Voir les modèles</a>
+    <div id="annonces" hidden></div>
+    <div id="populaires" hidden><h2>Les plus demandés</h2><div id="grille-populaires" class="grille"></div></div>
     <h2>Nos prestations</h2>
     <div class="services">
       <a href="#modeles"><img src="henne.webp" alt="">Henné</a>
@@ -28,9 +30,55 @@
       <a href="#modeles"><img src="maquillage.webp" alt="">Maquillage</a>
     </div>
   </section>
-  <section id="modeles" hidden><h1>Nos modèles</h1><p class="carte">Les photos, les prix et les durées seront ajoutés par la propriétaire.</p></section>
+  <section id="modeles" hidden>
+    <h1>Nos modèles</h1>
+    <a id="ajouter-modele" class="bouton" href="#edition/nouveau" hidden>Ajouter un modèle</a>
+    <div id="filtres" class="filtres" hidden></div>
+    <div id="grille" class="grille"></div>
+    <p id="sans-modele" class="carte"></p>
+  </section>
+  <section id="modele" hidden>
+    <a class="retour" href="#modeles">‹ Tous les modèles</a>
+    <p id="detail-absent" class="carte"></p>
+    <div id="detail" hidden>
+      <img id="d-photo" class="grande" alt="" hidden>
+      <h1 id="d-nom"></h1>
+      <p id="d-prix" class="prix"></p>
+      <p id="d-categorie" class="petit"></p>
+      <p id="d-description" class="texte"></p>
+      <a class="bouton" href="#agenda">Prendre rendez-vous</a>
+      <div id="d-admin" hidden><a id="d-modifier" class="bouton contour" href="#modeles">Modifier ce modèle</a></div>
+    </div>
+  </section>
+  <section id="edition" hidden>
+    <a class="retour" href="#modeles">‹ Annuler</a>
+    <h1 id="titre-edition">Ajouter un modèle</h1>
+    <form id="f-modele" novalidate>
+      <img id="m-apercu" class="grande" alt="Aperçu de la photo" hidden>
+      <label class="bouton contour fichier">Choisir une photo<input id="m-photo" type="file" accept="image/*"></label>
+      <label>Nom du modèle<input id="m-nom" maxlength="80"></label>
+      <label>Catégorie<input id="m-categorie" maxlength="40" list="categories" autocomplete="off" placeholder="Tresses, Henné…"></label>
+      <datalist id="categories"></datalist>
+      <label>Prix en FCFA<input id="m-prix" inputmode="numeric" maxlength="12"></label>
+      <div class="deux">
+        <label>Durée : heures<input id="m-heures" type="number" inputmode="numeric" min="0" max="24"></label>
+        <label>minutes<input id="m-minutes" type="number" inputmode="numeric" min="0" max="59"></label>
+      </div>
+      <label>Description<textarea id="m-description" rows="4" maxlength="800"></textarea></label>
+      <label class="case"><input id="m-populaire" type="checkbox"> Montrer sur l'accueil</label>
+      <p class="erreur" role="alert"></p>
+      <button class="bouton">Enregistrer</button>
+      <button type="button" id="supprimer-modele" class="lien danger">Supprimer ce modèle</button>
+    </form>
+  </section>
   <section id="agenda" hidden><h1>Mes rendez-vous</h1><p class="carte">La réservation arrive dans une prochaine version. Vous pouvez déjà créer votre compte dans Profil.</p></section>
-  <section id="contact" hidden><h1>Nous trouver</h1><p class="carte">L'adresse, les horaires et le numéro WhatsApp du salon seront affichés ici.</p></section>
+  <section id="contact" hidden>
+    <h1>Nous trouver</h1>
+    <p id="contact-vide" class="carte">L'adresse, les horaires et le numéro WhatsApp du salon seront affichés ici.</p>
+    <p id="presentation" class="texte" hidden></p>
+    <dl id="coordonnees" class="carte texte" hidden></dl>
+    <div id="contact-actions"></div>
+  </section>
   <section id="profil" hidden>
     <div id="attente"><h1>Mon profil</h1><p class="carte">Chargement…</p></div>
     <form id="acces" hidden novalidate>
@@ -57,12 +105,60 @@
     </form>
     <div id="connectee" hidden>
       <h1 id="bonjour"></h1>
-      <p id="proprietaire" class="carte" hidden><strong>Accès propriétaire activé</strong><br>Les outils de gestion du salon arrivent dans une prochaine version.</p>
+      <a id="proprietaire" class="bouton" href="#gestion" hidden>Gérer mon salon</a>
       <dl class="carte"><dt>Nom</dt><dd id="v-nom"></dd><dt>WhatsApp</dt><dd id="v-tel"></dd><dt>Inscrite le</dt><dd id="v-date"></dd></dl>
       <button type="button" id="modifier" class="bouton contour">Modifier mon nom</button>
       <button type="button" class="lien quitter">Se déconnecter</button>
     </div>
     <p id="erreur" role="alert" hidden></p>
+  </section>
+  <section id="reserve" hidden><h1>Espace propriétaire</h1><p id="reserve-texte" class="carte"></p><a class="bouton contour" href="#profil">Aller au profil</a></section>
+  <section id="gestion" hidden>
+    <a class="retour" href="#profil">‹ Profil</a>
+    <h1>Mon salon</h1>
+    <div class="chiffres">
+      <div><b id="n-clientes">…</b>clientes</div><div><b id="n-nouvelles">…</b>nouvelles cette semaine</div><div><b id="n-modeles">…</b>modèles</div>
+    </div>
+    <a class="bouton" href="#edition/nouveau">Ajouter un modèle</a>
+    <a class="bouton contour" href="#modeles">Modèles et prix</a>
+    <a class="bouton contour" href="#annonce">Annonces et promotions</a>
+    <a class="bouton contour" href="#infos">Adresse, horaires et contacts</a>
+    <a class="bouton contour" href="#clientes">Mes clientes</a>
+    <p class="petit centre">Les rendez-vous arrivent dans une prochaine version.</p>
+  </section>
+  <section id="annonce" hidden>
+    <a class="retour" href="#gestion">‹ Mon salon</a>
+    <h1>Annonces</h1>
+    <form id="f-annonce" novalidate>
+      <label>Titre<input id="a-titre" maxlength="80"></label>
+      <label>Message<textarea id="a-texte" rows="4" maxlength="600"></textarea></label>
+      <label>Visible jusqu'au (facultatif)<input id="a-fin" type="date"></label>
+      <p class="erreur" role="alert"></p>
+      <button class="bouton">Publier sur l'accueil</button>
+    </form>
+    <div id="liste-annonces"></div>
+  </section>
+  <section id="infos" hidden>
+    <a class="retour" href="#gestion">‹ Mon salon</a>
+    <h1>Infos du salon</h1>
+    <form id="f-infos" novalidate>
+      <label>Présentation du salon<textarea id="i-presentation" rows="4" maxlength="800"></textarea></label>
+      <label>Adresse et repère<textarea id="i-adresse" rows="2" maxlength="300"></textarea></label>
+      <label>Lien Google Maps (facultatif)<input id="i-carte" type="url" maxlength="400"></label>
+      <label>Horaires<textarea id="i-horaires" rows="4" maxlength="500" placeholder="Lundi à samedi : 9 h à 19 h"></textarea></label>
+      <label>Téléphone<input id="i-telephone" type="tel" maxlength="24"></label>
+      <label>WhatsApp<input id="i-whatsapp" type="tel" maxlength="24"></label>
+      <p class="erreur" role="alert"></p>
+      <p id="infos-ok" role="status" hidden>Enregistré. Les clientes voient déjà ces informations.</p>
+      <button class="bouton">Enregistrer</button>
+    </form>
+  </section>
+  <section id="clientes" hidden>
+    <a class="retour" href="#gestion">‹ Mon salon</a>
+    <h1>Mes clientes</h1>
+    <label>Chercher un nom ou un numéro<input id="chercher" type="search" maxlength="60"></label>
+    <div id="liste-clientes"></div>
+    <p id="sans-cliente" class="carte"></p>
   </section>
 </main>
 <nav aria-label="Menu principal">

@@ -4,8 +4,9 @@ import {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator,
   onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
 } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, doc, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, doc, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { normaliser, afficher } from './telephone.js';
+import { demarrerSalon } from './salon.js';
 
 const DOMAINE = 'chafas-golden-hand.firebaseapp.com';
 // Identifiants publics par nature : la protection vient de firestore.rules.
@@ -17,7 +18,8 @@ const app = initializeApp({
   appId: '1:812206771176:web:3962efee6665dd7906325d',
 });
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
-const base = getFirestore(app);
+// Copie locale : le catalogue déjà vu reste consultable sans réseau.
+const base = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 if (location.hostname === 'localhost') {
   connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
   connectFirestoreEmulator(base, 'localhost', 8080);
@@ -26,19 +28,39 @@ if (location.hostname === 'localhost') {
 const $ = (id) => document.getElementById(id);
 const RESEAU = 'Connexion Internet trop faible. Réessayez.';
 
+const salon = demarrerSalon(base);
+
 // Menus
-const pages = ['accueil', 'modeles', 'agenda', 'contact', 'profil'];
-function ouvrir(nom) {
-  const page = pages.includes(nom) ? nom : 'accueil';
-  for (const p of pages) $(p).hidden = p !== page;
+const pages = { accueil: 'accueil', modeles: 'modeles', modele: 'modeles', agenda: 'agenda', contact: 'contact', profil: 'profil',
+  edition: 'modeles', gestion: 'profil', annonce: 'profil', infos: 'profil', clientes: 'profil' };
+const reservees = ['edition', 'gestion', 'annonce', 'infos', 'clientes'];
+let proprietaire = null; // null tant que l'accès n'est pas connu
+let affichee = '';
+function ouvrir() {
+  const [nom, parametre] = location.hash.slice(1).split('/');
+  const demandee = nom in pages ? nom : 'accueil';
+  const refusee = reservees.includes(demandee) && !proprietaire;
+  const page = refusee ? 'reserve' : demandee;
+  $('reserve-texte').textContent = proprietaire === null ? 'Chargement…' : 'Cette page est réservée à la propriétaire du salon.';
+  document.querySelectorAll('main > section').forEach((x) => { x.hidden = x.id !== page; });
   document.querySelectorAll('nav a').forEach((a) => {
-    if (a.hash === '#' + page) a.setAttribute('aria-current', 'page');
+    if (a.hash === '#' + pages[demandee]) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  const cle = page + '/' + (parametre || '');
+  if (cle === affichee) return;
+  affichee = cle;
+  if (!refusee) salon.ouvrir(page, parametre);
   scrollTo(0, 0);
 }
-addEventListener('hashchange', () => ouvrir(location.hash.slice(1)));
-ouvrir(location.hash.slice(1));
+function changerAcces(oui) {
+  proprietaire = oui;
+  salon.changerAcces(!!oui);
+  $('proprietaire').hidden = !oui;
+  ouvrir();
+}
+addEventListener('hashchange', ouvrir);
+ouvrir();
 
 // Profil
 let inscription = false;
@@ -120,7 +142,7 @@ onAuthStateChanged(auth, (u) => {
   suivis.forEach((arreter) => arreter());
   suivis = [];
   fiche = null;
-  $('proprietaire').hidden = true;
+  changerAcces(u ? null : false);
   if (!u) { voir('acces'); return; }
   $('mdp').value = '';
   voir('attente');
@@ -129,7 +151,9 @@ onAuthStateChanged(auth, (u) => {
     fiche = d.exists() ? d.data({ serverTimestamps: 'estimate' }) : false;
     afficherFiche();
   }, (e) => erreur(message(e))));
-  suivis.push(onSnapshot(doc(base, 'admins', u.uid), (d) => { $('proprietaire').hidden = !d.exists(); }, () => {}));
+  suivis.push(onSnapshot(doc(base, 'admins', u.uid), (d) => {
+    if (d.exists() || !d.metadata.fromCache) changerAcces(d.exists());
+  }, () => changerAcces(false)));
 });
 
 $('changer').onclick = () => mode(!inscription);

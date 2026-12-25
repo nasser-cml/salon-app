@@ -30,6 +30,7 @@ service cloud.firestore {
     // Contenu public du salon, modifiable par l'administration.
     match /salon/{id} { allow read: if true; allow write: if admin(); }
     match /modeles/{id} { allow read: if true; allow write: if admin(); }
+    match /photos/{id} { allow read: if true; allow write: if admin(); }
     match /annonces/{id} { allow read: if true; allow write: if admin(); }
     // Tout le reste est refusé. Les rendez-vous auront leurs propres règles.
   }
