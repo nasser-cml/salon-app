@@ -31,8 +31,19 @@ jobs:
           [ -f essai.keystore ] || keytool -genkeypair -keystore essai.keystore \
             -storepass android -keypass android -alias essai -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=Android Debug,O=Essai"
-      - run: gradle :app:assembleDebug --stacktrace
-      - run: cp app/build/outputs/apk/debug/app-debug.apk salon-app.apk
+      - run: gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      - run: cp app/build/outputs/apk/debug/app-debug.apk salon-app.apk && cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk salon-app-test.apk
+      - name: Vérifier la liaison avec Firebase
+        run: sh .github/verifier-firebase.sh
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Démarrer la base locale des tests
+        run: |
+          npx -y firebase-tools@14 emulators:start --only auth,firestore --project chafas-golden-hand > base.log 2>&1 &
+          for i in $(seq 60); do curl -s localhost:8080 >/dev/null && curl -s localhost:9099 >/dev/null && exit 0; sleep 2; done
+          cat base.log; exit 1
       - name: Activer le téléphone virtuel
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -58,7 +69,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "v0.1.${{ github.run_number }}" salon-app.apk
+          gh release create "v0.2.${{ github.run_number }}" salon-app.apk
           --target "${{ github.sha }}"
-          --title "Version d'essai 0.1.${{ github.run_number }}"
-          --notes "APK d'essai, sans comptes ni rendez-vous."
+          --title "Version d'essai 0.2.${{ github.run_number }}"
+          --notes "APK d'essai : comptes et profil. Pas encore de rendez-vous."

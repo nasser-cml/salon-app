@@ -21,3 +21,10 @@ for nom in modeles agenda contact profil; do
 done
 # Échoue si l'application s'est arrêtée.
 adb shell pidof $paquet
+
+# Parcours d'inscription complet, sur une base locale.
+adb install -r -t salon-app-test.apk
+adb shell am instrument -w $paquet.test/androidx.test.runner.AndroidJUnitRunner | tee resultat.txt
+adb exec-out run-as $paquet cat files/connectee.png > captures/connectee.png || true
+adb exec-out screencap -p > captures/fin-test.png
+grep -q '^OK (' resultat.txt

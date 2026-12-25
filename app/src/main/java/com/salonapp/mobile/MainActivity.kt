@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,10 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Base.demarrer(this)
         val barres = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = barres, navigationBarStyle = barres)
         setContent { SalonTheme { Application() } }
@@ -55,13 +58,13 @@ private enum class Onglet(
 ) {
     ACCUEIL("Accueil", "Accueil", "", Icons.Filled.Home),
     MODELES("Modèles", "Nos modèles", "Les photos, les prix et les durées seront ajoutés par la propriétaire.", Icons.Filled.Favorite),
-    RENDEZ_VOUS("Agenda", "Mes rendez-vous", "La réservation sera ouverte quand les comptes clientes seront prêts.", Icons.Filled.DateRange),
+    RENDEZ_VOUS("Agenda", "Mes rendez-vous", "La réservation arrive dans une prochaine version. Vous pouvez déjà créer votre compte dans Profil.", Icons.Filled.DateRange),
     CONTACT("Contact", "Nous trouver", "L'adresse, les horaires et le numéro WhatsApp du salon seront affichés ici.", Icons.Filled.Place),
-    PROFIL("Profil", "Mon profil", "L'inscription et la connexion arrivent dans une prochaine version.", Icons.Filled.Person),
+    PROFIL("Profil", "Mon profil", "", Icons.Filled.Person),
 }
 
 @Composable
-private fun Application() {
+private fun Application(compte: CompteModele = viewModel()) {
     var actif by rememberSaveable { mutableStateOf(Onglet.ACCUEIL) }
     BackHandler(enabled = actif != Onglet.ACCUEIL) { actif = Onglet.ACCUEIL }
 
@@ -85,6 +88,10 @@ private fun Application() {
                 prendreRendezVous = { actif = Onglet.RENDEZ_VOUS },
                 modifier = Modifier.padding(marges),
             )
+            return@Scaffold
+        }
+        if (actif == Onglet.PROFIL) {
+            Profil(compte, Modifier.padding(marges).consumeWindowInsets(marges))
             return@Scaffold
         }
         Column(
