@@ -2,7 +2,7 @@ name: Tester la version web
 
 on:
   push:
-    branches: [main]
+    branches: [main, essai]
     paths: ["web/**", "docs/**", "firestore.rules", ".github/workflows/web.yml"]
 
 permissions:
