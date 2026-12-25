@@ -63,6 +63,7 @@ export function demarrerSalon(base) {
   let cible = null; // modèle affiché ou modifié
   let photo = null; // nouvelle photo choisie : { grande, vignette }
   let page = 'accueil';
+  let saisie = false;
 
   /** Exécute un envoi en bloquant le formulaire et en affichant l'erreur éventuelle. */
   async function envoyer(zone, action) {
@@ -300,8 +301,9 @@ export function demarrerSalon(base) {
   function remplirInfos() {
     for (const c of ['presentation', 'adresse', 'horaires', 'carte']) $('i-' + c).value = infos[c] || '';
     for (const c of ['telephone', 'whatsapp']) $('i-' + c).value = infos[c] ? afficher(infos[c]) : '';
-    $('infos-ok').hidden = true;
   }
+  // Une mise à jour reçue ne doit jamais effacer un texte en cours de saisie.
+  $('f-infos').oninput = () => { saisie = true; $('infos-ok').hidden = true; };
   $('chercher').oninput = dessinerGestion;
 
   // ---- Lecture en temps réel ----
@@ -322,7 +324,7 @@ export function demarrerSalon(base) {
   lire(doc(base, 'salon', 'infos'), (d) => {
     infos = d.data() || {};
     dessinerContact();
-    if (page === 'infos' && document.activeElement?.form !== $('f-infos')) remplirInfos();
+    if (page === 'infos' && !saisie) remplirInfos();
   });
   dessinerModeles();
   dessinerContact();
@@ -334,7 +336,7 @@ export function demarrerSalon(base) {
       cible = parametre || null;
       if (nom === 'modele') dessinerModele();
       if (nom === 'edition') remplirEdition();
-      if (nom === 'infos') remplirInfos();
+      if (nom === 'infos') { saisie = false; $('infos-ok').hidden = true; remplirInfos(); }
     },
     changerAcces(oui) {
       if (admin === oui) return;
