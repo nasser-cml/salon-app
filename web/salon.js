@@ -4,29 +4,9 @@ import {
   serverTimestamp, Bytes,
 } from 'firebase/firestore';
 import { normaliser, afficher } from './telephone.js';
+import { $, el, prix, duree, aujourdhui, jour, whatsapp, envoyer, confirmer } from './outils.js';
 
-const $ = (id) => document.getElementById(id);
 const CATEGORIES = ['Tresses', 'Coiffure', 'Perruques', 'Poses', 'Henné', 'Maquillage', 'Soins'];
-const LENT = 'Connexion Internet trop faible. Réessayez.';
-
-function el(balise, props = {}, ...enfants) {
-  const e = Object.assign(document.createElement(balise), props);
-  e.append(...enfants.filter((x) => x != null && x !== ''));
-  return e;
-}
-export const prix = (n) => n.toLocaleString('fr-FR') + ' FCFA';
-export function duree(min) {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h ? `${h} h${m ? ' ' + String(m).padStart(2, '0') : ''}` : `${m} min`;
-}
-const aujourdhui = () => {
-  const d = new Date();
-  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
-const jour = (t) => (t ? t.toDate().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-const whatsapp = (numero, texte = '') =>
-  `https://wa.me/${numero}${texte ? '?text=' + encodeURIComponent(texte) : ''}`;
 
 /** Réduit une photo du téléphone pour qu'elle passe avec une connexion faible. */
 async function reduire(source, cote, poidsMax) {
@@ -52,7 +32,7 @@ function image(cle, octets) {
   return url;
 }
 
-export function demarrerSalon(base) {
+export function demarrerSalon(base, surChangement = () => {}) {
   let admin = false;
   let modeles = null;
   let annonces = [];
@@ -63,28 +43,16 @@ export function demarrerSalon(base) {
   let cible = null; // modèle affiché ou modifié
   let photo = null; // nouvelle photo choisie : { grande, vignette }
   let page = 'accueil';
+  // Favoris : gardés sur ce téléphone seulement.
+  let favoris = [];
+  try { favoris = JSON.parse(localStorage.getItem('favoris')) || []; } catch { /* Stockage indisponible. */ }
+  $('d-favori').onclick = () => {
+    favoris = favoris.includes(cible) ? favoris.filter((x) => x !== cible) : [...favoris, cible];
+    try { localStorage.setItem('favoris', JSON.stringify(favoris)); } catch { /* Gardé jusqu'à la fermeture. */ }
+    dessinerModele();
+    dessinerModeles();
+  };
   let saisie = false;
-
-  /** Exécute un envoi en bloquant le formulaire et en affichant l'erreur éventuelle. */
-  async function envoyer(zone, action) {
-    if (zone.dataset.occupe) return;
-    const erreur = zone.querySelector('.erreur');
-    const boutons = zone.querySelectorAll('button');
-    zone.dataset.occupe = '1';
-    erreur.textContent = '';
-    boutons.forEach((b) => { b.disabled = true; });
-    let t;
-    try {
-      await Promise.race([action(), new Promise((_, non) => { t = setTimeout(() => non(new Error('delai')), 60000); })]);
-    } catch (e) {
-      erreur.textContent = e.code === 'permission-denied' ? "Ce compte n'a pas l'accès propriétaire."
-        : e.message === 'delai' || e.code === 'unavailable' ? LENT : 'Une erreur est survenue. Réessayez.';
-    } finally {
-      clearTimeout(t);
-      delete zone.dataset.occupe;
-      boutons.forEach((b) => { b.disabled = false; });
-    }
-  }
 
   // ---- Affichage public ----
   function carteModele(m) {
@@ -95,17 +63,19 @@ export function demarrerSalon(base) {
   function dessinerModeles() {
     $('ajouter-modele').hidden = !admin;
     const presentes = [...new Set((modeles || []).map((m) => m.categorie))].sort((a, b) => a.localeCompare(b, 'fr'));
-    if (!presentes.includes(filtre)) filtre = '';
+    const aimes = (modeles || []).filter((m) => favoris.includes(m.id));
+    if (aimes.length) presentes.unshift('♥ Favoris');
+    if (!presentes.includes(filtre) && !(filtre === '♥ Favoris' && page === 'modeles')) filtre = '';
     $('filtres').hidden = presentes.length < 2;
     $('filtres').replaceChildren(...['', ...presentes].map((c) => {
       const b = el('button', { type: 'button', onclick: () => { filtre = c; dessinerModeles(); } }, c || 'Tout');
       b.setAttribute('aria-pressed', String(c === filtre));
       return b;
     }));
-    const liste = (modeles || []).filter((m) => !filtre || m.categorie === filtre);
+    const liste = filtre === '♥ Favoris' ? aimes : (modeles || []).filter((m) => !filtre || m.categorie === filtre);
     $('grille').replaceChildren(...liste.map(carteModele));
     $('sans-modele').hidden = liste.length > 0;
-    $('sans-modele').textContent = modeles === null ? 'Chargement…'
+    $('sans-modele').textContent = filtre === '♥ Favoris' ? 'Touchez « Ajouter aux favoris » sur un modèle pour le retrouver ici.' : modeles === null ? 'Chargement…'
       : admin ? 'Ajoutez votre premier modèle avec le bouton ci-dessus.' : 'Les modèles du salon arrivent bientôt.';
     const populaires = (modeles || []).filter((m) => m.populaire).slice(0, 6);
     $('populaires').hidden = !populaires.length;
@@ -118,11 +88,13 @@ export function demarrerSalon(base) {
     $('detail-absent').textContent = modeles === null ? 'Chargement…' : "Ce modèle n'existe plus.";
     if (!m) return;
     $('d-nom').textContent = m.nom;
+    $('d-favori').textContent = favoris.includes(m.id) ? '♥ Dans mes favoris' : '♡ Ajouter aux favoris';
     $('d-prix').textContent = `${prix(m.prix)} · environ ${duree(m.duree)}`;
     $('d-categorie').textContent = m.categorie;
     $('d-description').textContent = m.description;
     $('d-admin').hidden = !admin;
     $('d-modifier').href = '#edition/' + m.id;
+    $('d-reserver').href = '#reserver/' + m.id;
     const img = $('d-photo');
     img.hidden = !m.vignette;
     if (!m.vignette) return;
@@ -148,7 +120,7 @@ export function demarrerSalon(base) {
         el('strong', {}, a.titre), el('p', {}, a.texte),
         el('small', {}, a.fin ? (a.fin < aujourdhui() ? 'Terminée' : 'Visible jusqu\'au ' + a.fin.split('-').reverse().join('/')) : 'Sans date de fin'),
         el('a', { className: 'bouton contour', target: '_blank', rel: 'noopener',
-          href: whatsapp('', `*${a.titre}*\n${a.texte}\n\nChafa's Golden Hand : ${location.origin + location.pathname}`) }, 'Partager sur WhatsApp'));
+          href: whatsapp('', `*${a.titre}*\n${a.texte}\n\nChafa's Golden Hand : ${new URL('../', location.href.split('#')[0])}`) }, 'Partager sur WhatsApp'));
       const suppr = el('button', { type: 'button', className: 'lien danger' }, 'Supprimer');
       suppr.onclick = () => confirmer(suppr, () => envoyer(zone, () => deleteDoc(doc(base, 'annonces', a.id))));
       zone.append(suppr, el('p', { className: 'erreur' }));
@@ -174,16 +146,11 @@ export function demarrerSalon(base) {
     if (i.telephone) actions.push(lien('Appeler le salon', 'tel:+' + i.telephone));
     if (i.carte || i.adresse) actions.push(lien('Ouvrir dans Google Maps', i.carte || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.adresse)));
     $('contact-actions').replaceChildren(...actions);
+    $('t-whatsapp').hidden = !i.whatsapp;
+    if (i.whatsapp) $('t-whatsapp').href = whatsapp(i.whatsapp);
   }
 
   // ---- Gestion ----
-  function confirmer(bouton, action) {
-    if (bouton.dataset.sur) { delete bouton.dataset.sur; action(); return; }
-    const texte = bouton.textContent;
-    bouton.dataset.sur = '1';
-    bouton.textContent = 'Touchez encore pour supprimer';
-    setTimeout(() => { delete bouton.dataset.sur; bouton.textContent = texte; }, 4000);
-  }
   function dessinerGestion() {
     const semaine = Date.now() - 7 * 864e5;
     $('n-clientes').textContent = clientes ? clientes.length : '…';
@@ -316,6 +283,7 @@ export function demarrerSalon(base) {
     dessinerModele();
     dessinerGestion();
     if (premiere && page === 'edition') remplirEdition();
+    surChangement();
   });
   lire(query(collection(base, 'annonces'), orderBy('creeLe', 'desc')), (s) => {
     annonces = s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -323,6 +291,7 @@ export function demarrerSalon(base) {
   });
   lire(doc(base, 'salon', 'infos'), (d) => {
     infos = d.data() || {};
+    surChangement();
     dessinerContact();
     if (page === 'infos' && !saisie) remplirInfos();
   });
@@ -331,9 +300,13 @@ export function demarrerSalon(base) {
   dessinerGestion();
 
   return {
+    get modeles() { return modeles; },
+    get infos() { return infos; },
     ouvrir(nom, parametre) {
       page = nom;
       cible = parametre || null;
+      if (nom === 'modeles' && parametre === 'favoris') filtre = '♥ Favoris';
+      if (nom === 'modeles') dessinerModeles();
       if (nom === 'modele') dessinerModele();
       if (nom === 'edition') remplirEdition();
       if (nom === 'infos') { saisie = false; $('infos-ok').hidden = true; remplirInfos(); }

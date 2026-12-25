@@ -32,6 +32,45 @@ service cloud.firestore {
     match /modeles/{id} { allow read: if true; allow write: if admin(); }
     match /photos/{id} { allow read: if true; allow write: if admin(); }
     match /annonces/{id} { allow read: if true; allow write: if admin(); }
-    // Tout le reste est refusé. Les rendez-vous auront leurs propres règles.
+
+    // Créneaux occupés : visibles de toutes, sans aucun nom. Un créneau pris ne peut pas être repris.
+    function rdvApres(id) { return getAfter(/databases/$(database)/documents/rendezvous/$(id)).data; }
+    match /creneaux/{id} {
+      allow read: if true;
+      allow create: if admin() || (connectee()
+        && request.resource.data.keys().hasOnly(['date', 'rdv'])
+        && id.matches(request.resource.data.date + '_[0-9]+_[0-9]+')
+        && !exists(/databases/$(database)/documents/rendezvous/$(request.resource.data.rdv))
+        && rdvApres(request.resource.data.rdv).uid == request.auth.uid
+        && rdvApres(request.resource.data.rdv).date == request.resource.data.date
+        && id in rdvApres(request.resource.data.rdv).creneaux);
+      allow delete: if admin() || (connectee()
+        && rdvApres(resource.data.rdv).uid == request.auth.uid
+        && rdvApres(resource.data.rdv).statut == 'annule');
+    }
+    function demandeValide(d) {
+      let m = get(/databases/$(database)/documents/modeles/$(d.modeleId)).data;
+      let c = get(/databases/$(database)/documents/clientes/$(request.auth.uid)).data;
+      return d.keys().hasOnly(['uid', 'cliente', 'telephone', 'modeleId', 'modele', 'prix', 'duree', 'note', 'statut', 'date', 'minute', 'debut', 'creneaux', 'creeLe'])
+        && d.uid == request.auth.uid && d.statut == 'attente'
+        && d.cliente == c.prenom + ' ' + c.nom && d.telephone == c.telephone
+        && d.modele == m.nom && d.prix == m.prix && d.duree == m.duree
+        && d.note is string && d.note.size() <= 300
+        && d.debut > request.time && d.debut < request.time + duration.value(90, 'd')
+        && d.minute is int && d.creneaux is list
+        && d.creneaux.size() * 30 >= d.duree && (d.creneaux.size() - 1) * 30 < d.duree
+        && existsAfter(/databases/$(database)/documents/creneaux/$(d.creneaux[0]))
+        && d.creeLe == request.time;
+    }
+    match /rendezvous/{id} {
+      allow read: if admin() || (connectee() && resource.data.uid == request.auth.uid);
+      allow create: if admin() || (connectee() && demandeValide(request.resource.data));
+      // La cliente peut seulement annuler son propre rendez-vous à venir.
+      allow update: if admin() || (connectee() && resource.data.uid == request.auth.uid
+        && resource.data.statut in ['attente', 'confirme'] && resource.data.debut > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'annulePar'])
+        && request.resource.data.statut == 'annule' && request.resource.data.annulePar == 'cliente');
+    }
+    // Tout le reste est refusé.
   }
 }

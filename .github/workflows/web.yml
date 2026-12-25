@@ -20,7 +20,7 @@ jobs:
       - run: npm ci && npx playwright install --with-deps webkit
         working-directory: web
       - name: Vérifier que la page publiée correspond au code
-        run: cd web && npm run build && git diff --exit-code ../docs/app.js
+        run: cd web && npm run build && git diff --exit-code ../docs
       - name: Parcours complet sur iPhone simulé
         run: npx -y firebase-tools@14 emulators:exec --only auth,firestore --project chafas-golden-hand "cd web && node test.mjs"
       - name: Enregistrer les captures

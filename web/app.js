@@ -7,6 +7,8 @@ import {
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, doc, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { normaliser, afficher } from './telephone.js';
 import { demarrerSalon } from './salon.js';
+import { demarrerRdv } from './rdv.js';
+import { $, ADMIN } from './outils.js';
 
 const DOMAINE = 'chafas-golden-hand.firebaseapp.com';
 // Identifiants publics par nature : la protection vient de firestore.rules.
@@ -25,38 +27,48 @@ if (location.hostname === 'localhost') {
   connectFirestoreEmulator(base, 'localhost', 8080);
 }
 
-const $ = (id) => document.getElementById(id);
 const RESEAU = 'Connexion Internet trop faible. Réessayez.';
 
-const salon = demarrerSalon(base);
+let rdv = null;
+const salon = demarrerSalon(base, () => rdv?.salonChange());
+rdv = demarrerRdv(base, salon);
 
-// Menus
-const pages = { accueil: 'accueil', modeles: 'modeles', modele: 'modeles', agenda: 'agenda', contact: 'contact', profil: 'profil',
-  edition: 'modeles', gestion: 'profil', annonce: 'profil', infos: 'profil', clientes: 'profil' };
-const reservees = ['edition', 'gestion', 'annonce', 'infos', 'clientes'];
+// Menus : la page des clientes et la page du salon ont chacune leur lien.
+const pages = ADMIN ? {
+  gestion: 'gestion', planning: 'planning', nouveau: 'planning', deplacer: 'planning', modeles: 'modeles', modele: 'modeles', edition: 'modeles',
+  clientes: 'clientes', annonce: 'gestion', infos: 'gestion', horaires: 'gestion', profil: 'profil',
+} : { accueil: 'accueil', modeles: 'modeles', modele: 'modeles', reserver: 'agenda', agenda: 'agenda', contact: 'contact', profil: 'profil' };
+const premiere = ADMIN ? 'gestion' : 'accueil';
 let proprietaire = null; // null tant que l'accès n'est pas connu
+let connectee = null;
 let affichee = '';
+let retour = '';
 function ouvrir() {
   const [nom, parametre] = location.hash.slice(1).split('/');
-  const demandee = nom in pages ? nom : 'accueil';
-  const refusee = reservees.includes(demandee) && !proprietaire;
-  const page = refusee ? 'reserve' : demandee;
-  $('reserve-texte').textContent = proprietaire === null ? 'Chargement…' : 'Cette page est réservée à la propriétaire du salon.';
+  const demandee = nom in pages ? nom : premiere;
+  const refusee = ADMIN && demandee !== 'profil' && !proprietaire;
+  const page = !refusee ? demandee : connectee === false ? 'profil' : 'reserve';
+  $('reserve-texte').textContent = proprietaire === null ? 'Chargement…'
+    : "Ce compte n'a pas encore l'accès au salon. Demandez à la personne qui gère l'application.";
   document.querySelectorAll('main > section').forEach((x) => { x.hidden = x.id !== page; });
   document.querySelectorAll('nav a').forEach((a) => {
-    if (a.hash === '#' + pages[demandee]) a.setAttribute('aria-current', 'page');
+    if (a.hash === '#' + pages[page === 'profil' ? 'profil' : demandee]) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   const cle = page + '/' + (parametre || '');
   if (cle === affichee) return;
+  if (page === 'profil' && affichee.startsWith('reserver')) retour = '#' + affichee;
+  else if (page !== 'profil') retour = '';
   affichee = cle;
-  if (!refusee) salon.ouvrir(page, parametre);
+  salon.ouvrir(page, parametre);
+  rdv.ouvrir(page, parametre);
   scrollTo(0, 0);
 }
 function changerAcces(oui) {
   if (proprietaire === oui) return;
   proprietaire = oui;
-  salon.changerAcces(!!oui);
+  salon.changerAcces(ADMIN && !!oui);
+  rdv.changerAcces(ADMIN && !!oui);
   $('proprietaire').hidden = !oui;
   ouvrir();
 }
@@ -143,7 +155,10 @@ onAuthStateChanged(auth, (u) => {
   suivis.forEach((arreter) => arreter());
   suivis = [];
   fiche = null;
+  connectee = !!u;
+  rdv.changerCompte(u?.uid, null);
   changerAcces(u ? null : false);
+  ouvrir();
   if (!u) { voir('acces'); return; }
   $('mdp').value = '';
   voir('attente');
@@ -156,7 +171,9 @@ onAuthStateChanged(auth, (u) => {
     if (version === derniere) return;
     derniere = version;
     fiche = d.exists() ? d.data({ serverTimestamps: 'estimate' }) : false;
+    rdv.changerCompte(u.uid, fiche);
     afficherFiche();
+    if (fiche && retour) location.hash = retour;
   }, (e) => erreur(message(e))));
   suivis.push(onSnapshot(doc(base, 'admins', u.uid), confirme, (d) => {
     if (d.exists() || !d.metadata.fromCache) changerAcces(d.exists());

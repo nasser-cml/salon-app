@@ -66,3 +66,25 @@ article.carte p{margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}
 .chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
 .chiffres div{padding:14px 6px;background:var(--encre);border-radius:16px;text-align:center;font-size:13px;line-height:1.3;color:var(--sable)}
 .chiffres b{display:block;color:var(--or);font:600 30px/1.2 system-ui,-apple-system,sans-serif}
+
+[data-mode=cliente] .admin-seul,[data-mode=admin] .client-seul{display:none!important}
+select{display:block;width:100%;min-height:54px;margin-top:4px;padding:0 16px;border:1px solid var(--trait);border-radius:8px;background:#000;color:var(--creme);font:inherit;font-size:16px}
+input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}
+.etiquette{margin:14px 0 0;color:var(--sable);font-size:14px}
+.heures{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin:10px 0 18px}
+.heures p{grid-column:1/-1}
+.heures button{min-height:46px;border:1px solid var(--trait);border-radius:10px;background:none;color:var(--creme)}
+.heures [aria-pressed=true]{background:var(--or);border-color:var(--or);color:#1c1405;font-weight:600}
+.rdv strong{display:block;color:var(--creme);font-size:18px}.rdv strong::first-letter,h2::first-letter{text-transform:uppercase}
+.statut{display:inline-block;margin-bottom:8px;padding:2px 12px;border:1px solid var(--trait);border-radius:12px;font-size:13px;font-weight:600;color:var(--or)}
+.statut.confirme{background:#1f3a26;border-color:#1f3a26;color:#a8e0b5}.statut.annule{border-color:#6b2f2a;color:#ffb4ab}.statut.termine{color:var(--sable)}
+.rdv .note{padding-left:12px;border-left:2px solid var(--trait)}
+a.lien{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.jour{display:grid;grid-template-columns:1fr 96px 96px;gap:8px;align-items:center;margin-bottom:8px}
+.jour label{margin:0}.jour input[type=time]{min-height:48px;margin:0;padding:0 10px}
+.ok{color:var(--or)}
+summary{min-height:48px;padding:12px 0;color:var(--or);font-weight:600;cursor:pointer}
+
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
+.tuiles a{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;background:var(--encre);border-radius:14px;color:var(--creme);text-decoration:none;font-size:15px;font-weight:600}
+.tuiles svg{flex:none;width:22px;fill:var(--or)}
