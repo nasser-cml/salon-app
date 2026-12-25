@@ -12,6 +12,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CancellationException
@@ -76,7 +77,7 @@ class CompteModele : ViewModel() {
                 nom = doc.getString("nom").orEmpty(),
                 prenom = doc.getString("prenom").orEmpty(),
                 telephone = doc.getString("telephone").orEmpty(),
-                inscriteLe = doc.getDate("inscriteLe"),
+                inscriteLe = doc.getDate("inscriteLe", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
             )
             publier()
         }

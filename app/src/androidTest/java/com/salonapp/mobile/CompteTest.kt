@@ -47,6 +47,7 @@ class CompteTest {
         ecran.onNodeWithTag("envoyer").performScrollTo().performClick()
         attendre("Bonjour Aïcha")
         attendre("+227 90 00 00 01")
+        attendre("Inscrite le")
         photographier()
 
         ecran.onNodeWithText("Modifier mon nom").performScrollTo().performClick()
@@ -54,6 +55,7 @@ class CompteTest {
         ecran.onNodeWithTag("envoyer").performScrollTo().performClick()
         attendre("Bonjour Fati")
 
+        ecran.waitUntilAtLeastOneExists(hasTestTag("deconnexion"), 30_000)
         ecran.onNodeWithTag("deconnexion").performScrollTo().performClick()
         ecran.waitUntilAtLeastOneExists(hasTestTag("numero"), 20_000)
         saisir("numero", "+22790000001")

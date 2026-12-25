@@ -31,6 +31,8 @@ private val Couleurs = darkColorScheme(
     onSurface = Creme,
     onSurfaceVariant = Sable,
     surfaceContainer = Encre,
+    surfaceContainerHigh = Encre,
+    surfaceContainerHighest = Encre,
     outline = OrSombre,
 )
 
