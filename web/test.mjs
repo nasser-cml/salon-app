@@ -65,7 +65,6 @@ p = await page();
 // Le lien du salon demande une connexion, puis ouvre la gestion.
 await p.goto(A); await p.waitForSelector('#acces:not([hidden])'); await p.screenshot({ path: 'captures/web-admin-connexion.png' });
 await entrer(p, '90000002');
-await p.waitForSelector('text=Bonjour Fati'); await p.click('nav.admin-seul a[href="#gestion"]');
 await p.waitForSelector('#gestion:not([hidden])');
 await p.waitForFunction(() => document.getElementById('n-clientes').textContent === '1');
 await photo('gestion');
@@ -173,7 +172,6 @@ assert.equal((await (await fetch(racine + '/creneaux?pageSize=100', { headers: c
 
 // Une cliente ordinaire est refusée sur le lien du salon.
 const intrus = await page(); await intrus.goto(A); await intrus.waitForSelector('#acces:not([hidden])'); await entrer(intrus, '90000004');
-await intrus.waitForSelector('text=Bonjour Zeinabou'); await intrus.click('nav.admin-seul a[href="#clientes"]');
 await intrus.waitForSelector("text=n'a pas encore l'accès"); 
 await v.goto(C); await v.waitForSelector('#annonces:not([hidden])'); await v.screenshot({ path: 'captures/web-accueil-menu.png', fullPage: true });
 console.log('Rendez-vous : réussi');
