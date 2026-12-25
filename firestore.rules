@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Les administratrices sont ajoutées uniquement depuis la console Firebase.
+    function connectee() { return request.auth != null; }
+    function admin() {
+      return connectee() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function ficheValide(d) {
+      return d.keys().hasOnly(['nom', 'prenom', 'telephone', 'inscriteLe'])
+        && d.nom is string && d.nom.size() > 0 && d.nom.size() <= 60
+        && d.prenom is string && d.prenom.size() > 0 && d.prenom.size() <= 60
+        && d.telephone is string
+        && request.auth.token.email == d.telephone + '@chafas-golden-hand.firebaseapp.com';
+    }
+
+    match /admins/{uid} {
+      allow get: if connectee() && request.auth.uid == uid;
+    }
+    match /clientes/{uid} {
+      allow get: if admin() || (connectee() && request.auth.uid == uid);
+      allow list: if admin();
+      allow create: if connectee() && request.auth.uid == uid
+        && ficheValide(request.resource.data)
+        && request.resource.data.inscriteLe == request.time;
+      allow update: if connectee() && request.auth.uid == uid
+        && ficheValide(request.resource.data)
+        && request.resource.data.inscriteLe == resource.data.inscriteLe;
+    }
+    // Contenu public du salon, modifiable par l'administration.
+    match /salon/{id} { allow read: if true; allow write: if admin(); }
+    match /modeles/{id} { allow read: if true; allow write: if admin(); }
+    match /annonces/{id} { allow read: if true; allow write: if admin(); }
+    // Tout le reste est refusé. Les rendez-vous auront leurs propres règles.
+  }
+}
