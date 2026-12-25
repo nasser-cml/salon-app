@@ -3,6 +3,7 @@ name: Fabriquer l'APK
 on:
   push:
     branches: [main]
+    paths-ignore: ["web/**", "docs/**", ".github/workflows/web.yml", "README.md", ".gitignore"]
   workflow_dispatch:
 
 permissions:

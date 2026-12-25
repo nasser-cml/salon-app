@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chafa's Golden Hand</title>
+<meta name="description" content="Henné, tresses et coiffure, maquillage.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chafa's">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="accueil">
+    <h1 class="logo"><img src="logo.webp" width="1128" height="1160" alt="Chafa's Golden Hand"></h1>
+    <p class="slogan">La beauté entre des mains d'or</p>
+    <a class="bouton" href="#agenda">Prendre rendez-vous</a>
+    <a class="bouton contour" href="#modeles">Voir les modèles</a>
+    <h2>Nos prestations</h2>
+    <div class="services">
+      <a href="#modeles"><img src="henne.webp" alt="">Henné</a>
+      <a href="#modeles"><img src="tresse.webp" alt="">Tresses et coiffure</a>
+      <a href="#modeles"><img src="maquillage.webp" alt="">Maquillage</a>
+    </div>
+  </section>
+  <section id="modeles" hidden><h1>Nos modèles</h1><p class="carte">Les photos, les prix et les durées seront ajoutés par la propriétaire.</p></section>
+  <section id="agenda" hidden><h1>Mes rendez-vous</h1><p class="carte">La réservation arrive dans une prochaine version. Vous pouvez déjà créer votre compte dans Profil.</p></section>
+  <section id="contact" hidden><h1>Nous trouver</h1><p class="carte">L'adresse, les horaires et le numéro WhatsApp du salon seront affichés ici.</p></section>
+  <section id="profil" hidden>
+    <div id="attente"><h1>Mon profil</h1><p class="carte">Chargement…</p></div>
+    <form id="acces" hidden novalidate>
+      <h1 id="titre-acces">Se connecter</h1>
+      <div id="noms" hidden>
+        <label>Prénom<input id="prenom" maxlength="60" autocomplete="given-name"></label>
+        <label>Nom<input id="nom" maxlength="60" autocomplete="family-name"></label>
+      </div>
+      <label>Numéro WhatsApp<input id="numero" type="tel" maxlength="24" autocomplete="username" placeholder="90 12 34 56"></label>
+      <label for="mdp">Mot de passe</label>
+      <div class="mdp"><input id="mdp" type="password" maxlength="128"><button type="button" id="voir-mdp" class="lien">Voir</button></div>
+      <p id="aide-mdp" class="petit" hidden>6 caractères au minimum</p>
+      <button id="envoyer" class="bouton">Se connecter</button>
+      <button type="button" id="changer" class="lien">Nouvelle cliente ? Créer un compte</button>
+      <p id="oublie" class="petit centre">Mot de passe oublié ? Contactez le salon.</p>
+    </form>
+    <form id="nommer" hidden novalidate>
+      <h1 id="titre-nommer">Modifier mon nom</h1>
+      <label>Prénom<input id="prenom2" maxlength="60" autocomplete="given-name"></label>
+      <label>Nom<input id="nom2" maxlength="60" autocomplete="family-name"></label>
+      <button class="bouton">Enregistrer</button>
+      <button type="button" id="annuler" class="lien">Annuler</button>
+      <button type="button" class="lien quitter">Se déconnecter</button>
+    </form>
+    <div id="connectee" hidden>
+      <h1 id="bonjour"></h1>
+      <p id="proprietaire" class="carte" hidden><strong>Accès propriétaire activé</strong><br>Les outils de gestion du salon arrivent dans une prochaine version.</p>
+      <dl class="carte"><dt>Nom</dt><dd id="v-nom"></dd><dt>WhatsApp</dt><dd id="v-tel"></dd><dt>Inscrite le</dt><dd id="v-date"></dd></dl>
+      <button type="button" id="modifier" class="bouton contour">Modifier mon nom</button>
+      <button type="button" class="lien quitter">Se déconnecter</button>
+    </div>
+    <p id="erreur" role="alert" hidden></p>
+  </section>
+</main>
+<nav aria-label="Menu principal">
+  <a href="#accueil"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Accueil</a>
+  <a href="#modeles"><svg viewBox="0 0 24 24"><path d="M12 21.4 10.5 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z"/></svg>Modèles</a>
+  <a href="#agenda"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14z"/></svg>Agenda</a>
+  <a href="#contact"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>Contact</a>
+  <a href="#profil"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>Profil</a>
+</nav>
+<script src="app.js"></script>
+</body>
+</html>

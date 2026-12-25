@@ -1,0 +1,32 @@
+name: Tester la version web
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "docs/**", "firestore.rules", ".github/workflows/web.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci && npx playwright install --with-deps webkit
+        working-directory: web
+      - name: Vérifier que la page publiée correspond au code
+        run: cd web && npm run build && git diff --exit-code ../docs/app.js
+      - name: Parcours complet sur iPhone simulé
+        run: npx -y firebase-tools@14 emulators:exec --only auth,firestore --project chafas-golden-hand "cd web && node test.mjs"
+      - name: Enregistrer les captures
+        if: always()
+        run: |
+          cd web/captures || exit 0
+          git init -q -b captures-web && git add .
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "Captures web"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" captures-web

@@ -1,0 +1,172 @@
+// Version web de Chafa's Golden Hand : mêmes comptes et même base que l'application Android.
+import { initializeApp } from 'firebase/app';
+import {
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator,
+  onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+} from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator, doc, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { normaliser, afficher } from './telephone.js';
+
+const DOMAINE = 'chafas-golden-hand.firebaseapp.com';
+// Identifiants publics par nature : la protection vient de firestore.rules.
+const app = initializeApp({
+  apiKey: 'AIzaSyDrQWC1540YchFBAwod-Vx_gZwe3v9KGY8',
+  authDomain: DOMAINE,
+  projectId: 'chafas-golden-hand',
+  messagingSenderId: '812206771176',
+  appId: '1:812206771176:web:3962efee6665dd7906325d',
+});
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+const base = getFirestore(app);
+if (location.hostname === 'localhost') {
+  connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+  connectFirestoreEmulator(base, 'localhost', 8080);
+}
+
+const $ = (id) => document.getElementById(id);
+const RESEAU = 'Connexion Internet trop faible. Réessayez.';
+
+// Menus
+const pages = ['accueil', 'modeles', 'agenda', 'contact', 'profil'];
+function ouvrir(nom) {
+  const page = pages.includes(nom) ? nom : 'accueil';
+  for (const p of pages) $(p).hidden = p !== page;
+  document.querySelectorAll('nav a').forEach((a) => {
+    if (a.hash === '#' + page) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', () => ouvrir(location.hash.slice(1)));
+ouvrir(location.hash.slice(1));
+
+// Profil
+let inscription = false;
+let fiche = null;
+let occupe = false;
+let suivis = [];
+
+function voir(etat) {
+  for (const e of ['attente', 'acces', 'nommer', 'connectee']) $(e).hidden = e !== etat;
+}
+function erreur(texte) {
+  $('erreur').textContent = texte || '';
+  $('erreur').hidden = !texte;
+}
+function mode(nouveau) {
+  inscription = nouveau;
+  $('titre-acces').textContent = $('envoyer').textContent = nouveau ? 'Créer mon compte' : 'Se connecter';
+  $('noms').hidden = $('aide-mdp').hidden = !nouveau;
+  $('oublie').hidden = nouveau;
+  $('changer').textContent = nouveau ? "J'ai déjà un compte" : 'Nouvelle cliente ? Créer un compte';
+  $('mdp').autocomplete = nouveau ? 'new-password' : 'current-password';
+  $('mdp').value = '';
+  erreur();
+}
+function message(e) {
+  switch (e.code) {
+    case 'auth/email-already-in-use': return 'Ce numéro a déjà un compte. Connectez-vous.';
+    case 'auth/invalid-credential': case 'auth/user-not-found': case 'auth/wrong-password':
+      return 'Numéro ou mot de passe incorrect.';
+    case 'auth/weak-password': return 'Choisissez un mot de passe plus long.';
+    case 'auth/too-many-requests': return "Trop d'essais. Attendez quelques minutes.";
+    case 'auth/network-request-failed': case 'unavailable': case 'delai': return RESEAU;
+    default: return 'Une erreur est survenue. Réessayez dans un instant.';
+  }
+}
+async function lancer(action) {
+  if (occupe) return;
+  occupe = true;
+  erreur();
+  const boutons = document.querySelectorAll('#profil button');
+  boutons.forEach((b) => { b.disabled = true; });
+  let minuteur;
+  try {
+    await Promise.race([action(), new Promise((_, non) => {
+      minuteur = setTimeout(() => non({ code: 'delai' }), 30000);
+    })]);
+  } catch (e) {
+    erreur(message(e));
+  } finally {
+    clearTimeout(minuteur);
+    occupe = false;
+    boutons.forEach((b) => { b.disabled = false; });
+    if (auth.currentUser && fiche === false) afficherFiche();
+  }
+}
+async function enregistrer(prenom, nom) {
+  const u = auth.currentUser;
+  const noms = { prenom: prenom.trim().slice(0, 60), nom: nom.trim().slice(0, 60) };
+  const ref = doc(base, 'clientes', u.uid);
+  if (fiche) await updateDoc(ref, noms);
+  else await setDoc(ref, { ...noms, telephone: u.email.split('@')[0], inscriteLe: serverTimestamp() });
+}
+function afficherFiche() {
+  if (!fiche) {
+    voir(occupe ? 'attente' : 'nommer');
+    $('titre-nommer').textContent = 'Terminez votre inscription';
+    $('annuler').hidden = true;
+    return;
+  }
+  $('bonjour').textContent = 'Bonjour ' + fiche.prenom;
+  $('v-nom').textContent = fiche.prenom + ' ' + fiche.nom;
+  $('v-tel').textContent = afficher(fiche.telephone);
+  $('v-date').textContent = fiche.inscriteLe
+    ? fiche.inscriteLe.toDate().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  voir('connectee');
+}
+
+onAuthStateChanged(auth, (u) => {
+  suivis.forEach((arreter) => arreter());
+  suivis = [];
+  fiche = null;
+  $('proprietaire').hidden = true;
+  if (!u) { voir('acces'); return; }
+  $('mdp').value = '';
+  voir('attente');
+  suivis.push(onSnapshot(doc(base, 'clientes', u.uid), (d) => {
+    if (!d.exists() && d.metadata.fromCache) return;
+    fiche = d.exists() ? d.data({ serverTimestamps: 'estimate' }) : false;
+    afficherFiche();
+  }, (e) => erreur(message(e))));
+  suivis.push(onSnapshot(doc(base, 'admins', u.uid), (d) => { $('proprietaire').hidden = !d.exists(); }, () => {}));
+});
+
+$('changer').onclick = () => mode(!inscription);
+$('voir-mdp').onclick = () => {
+  const cache = $('mdp').type === 'password';
+  $('mdp').type = cache ? 'text' : 'password';
+  $('voir-mdp').textContent = cache ? 'Cacher' : 'Voir';
+};
+$('acces').onsubmit = (ev) => {
+  ev.preventDefault();
+  const numero = normaliser($('numero').value);
+  const mdp = $('mdp').value;
+  if (inscription && (!$('prenom').value.trim() || !$('nom').value.trim())) return erreur('Indiquez votre prénom et votre nom.');
+  if (!numero) return erreur("Vérifiez le numéro : 8 chiffres, ou l'indicatif du pays avec +.");
+  if (inscription && mdp.length < 6) return erreur('Le mot de passe doit avoir au moins 6 caractères.');
+  if (!mdp) return erreur('Indiquez votre mot de passe.');
+  const adresse = numero + '@' + DOMAINE;
+  lancer(async () => {
+    if (inscription) {
+      await createUserWithEmailAndPassword(auth, adresse, mdp);
+      await enregistrer($('prenom').value, $('nom').value);
+    } else await signInWithEmailAndPassword(auth, adresse, mdp);
+  });
+};
+$('modifier').onclick = () => {
+  erreur();
+  $('titre-nommer').textContent = 'Modifier mon nom';
+  $('prenom2').value = fiche.prenom;
+  $('nom2').value = fiche.nom;
+  $('annuler').hidden = false;
+  voir('nommer');
+};
+$('annuler').onclick = () => { erreur(); afficherFiche(); };
+$('nommer').onsubmit = (ev) => {
+  ev.preventDefault();
+  if (!$('prenom2').value.trim() || !$('nom2').value.trim()) return erreur('Indiquez votre prénom et votre nom.');
+  lancer(() => enregistrer($('prenom2').value, $('nom2').value));
+};
+document.querySelectorAll('.quitter').forEach((b) => { b.onclick = () => { mode(false); signOut(auth); }; });
+mode(false);
