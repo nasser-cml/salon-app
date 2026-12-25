@@ -168,7 +168,11 @@ for (const d of tous) {
 // La cliente annule : le créneau redevient libre.
 await gagnante.click('#m-avenir button.danger'); await gagnante.click('#m-avenir button.danger');
 await gagnante.waitForSelector('#m-passes .annule');
-assert.equal((await (await fetch(racine + '/creneaux?pageSize=100', { headers: cles })).json()).documents.length, 7, 'créneaux libérés');
+const nombre = async () => (await (await fetch(racine + '/creneaux?pageSize=100', { headers: cles })).json()).documents.length;
+for (let i = 0; i < 40 && (await nombre()) !== 7; i++) await p.waitForTimeout(250);
+await gagnante.waitForTimeout(500);
+console.log('Annulation :', await gagnante.locator('#m-avenir .erreur').allTextContents());
+assert.equal(await nombre(), 7, 'créneaux libérés');
 
 // Une cliente ordinaire est refusée sur le lien du salon.
 const intrus = await page(); await intrus.goto(A); await intrus.waitForSelector('#acces:not([hidden])'); await entrer(intrus, '90000004');
