@@ -3,6 +3,7 @@ import { initializeApp } from 'firebase/app';
 import {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator,
   onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword,
 } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, doc, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { normaliser, afficher } from './telephone.js';
@@ -49,7 +50,7 @@ function ouvrir() {
   const refusee = ADMIN && demandee !== 'profil' && !proprietaire;
   const page = !refusee ? demandee : connectee === false ? 'profil' : 'reserve';
   $('reserve-texte').textContent = proprietaire === null ? 'Chargement…'
-    : "Ce compte n'a pas encore l'accès au salon. Demandez à la personne qui gère l'application.";
+    : "Votre compte est créé. Il reste à l'activer : prévenez la personne qui gère l'application. Cette page s'ouvrira ensuite toute seule.";
   document.querySelectorAll('main > section').forEach((x) => { x.hidden = x.id !== page; });
   document.querySelectorAll('nav a').forEach((a) => {
     if (a.hash === '#' + pages[page === 'profil' ? 'profil' : demandee]) a.setAttribute('aria-current', 'page');
@@ -82,7 +83,7 @@ let occupe = false;
 let suivis = [];
 
 function voir(etat) {
-  for (const e of ['attente', 'acces', 'nommer', 'connectee']) $(e).hidden = e !== etat;
+  for (const e of ['attente', 'acces', 'nommer', 'f-mdp', 'connectee']) $(e).hidden = e !== etat;
 }
 function erreur(texte) {
   $('erreur').textContent = texte || '';
@@ -93,7 +94,8 @@ function mode(nouveau) {
   $('titre-acces').textContent = $('envoyer').textContent = nouveau ? 'Créer mon compte' : 'Se connecter';
   $('noms').hidden = $('aide-mdp').hidden = !nouveau;
   $('oublie').hidden = nouveau;
-  $('changer').textContent = nouveau ? "J'ai déjà un compte" : 'Nouvelle cliente ? Créer un compte';
+  $('changer').textContent = nouveau ? "J'ai déjà un compte" : ADMIN ? 'Première fois ? Créer mon compte' : 'Nouvelle cliente ? Créer un compte';
+  $('oublie').textContent = ADMIN ? "Mot de passe oublié ? Contactez la personne qui gère l'application." : 'Mot de passe oublié ? Contactez le salon.';
   $('mdp').autocomplete = nouveau ? 'new-password' : 'current-password';
   $('mdp').value = '';
   erreur();
@@ -103,6 +105,7 @@ function message(e) {
     case 'auth/email-already-in-use': return 'Ce numéro a déjà un compte. Connectez-vous.';
     case 'auth/invalid-credential': case 'auth/user-not-found': case 'auth/wrong-password':
       return 'Numéro ou mot de passe incorrect.';
+    case 'actuel': return 'Le mot de passe actuel est incorrect.';
     case 'auth/weak-password': return 'Choisissez un mot de passe plus long.';
     case 'auth/too-many-requests': return "Trop d'essais. Attendez quelques minutes.";
     case 'auth/network-request-failed': case 'unavailable': case 'delai': return RESEAU;
@@ -209,6 +212,28 @@ $('modifier').onclick = () => {
   $('nom2').value = fiche.nom;
   $('annuler').hidden = false;
   voir('nommer');
+};
+$('ouvrir-mdp').onclick = () => { erreur(); $('mdp-ok').hidden = true; $('f-mdp').reset(); voir('f-mdp'); };
+$('annuler-mdp').onclick = () => { erreur(); afficherFiche(); };
+$('f-mdp').onsubmit = (ev) => {
+  ev.preventDefault();
+  const actuel = $('mdp-actuel').value;
+  const nouveau = $('mdp-nouveau').value;
+  if (!actuel) return erreur('Indiquez votre mot de passe actuel.');
+  if (nouveau.length < 6) return erreur('Le nouveau mot de passe doit avoir au moins 6 caractères.');
+  if (nouveau === actuel) return erreur('Choisissez un mot de passe différent.');
+  lancer(async () => {
+    const u = auth.currentUser;
+    try {
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, actuel));
+    } catch (e) {
+      throw e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? { code: 'actuel' } : e;
+    }
+    await updatePassword(u, nouveau);
+    $('f-mdp').reset();
+    afficherFiche();
+    $('mdp-ok').hidden = false;
+  });
 };
 $('annuler').onclick = () => { erreur(); afficherFiche(); };
 $('nommer').onsubmit = (ev) => {

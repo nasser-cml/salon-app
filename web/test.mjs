@@ -67,7 +67,7 @@ await p.goto(A); await p.waitForSelector('#acces:not([hidden])'); await p.screen
 await entrer(p, '90000002');
 await p.waitForSelector('#gestion:not([hidden])');
 await p.waitForFunction(() => document.getElementById('n-clientes').textContent === '1');
-await photo('gestion');
+await p.waitForSelector('#guide:not([hidden])'); await photo('gestion');
 
 // Ajout d'un modèle avec photo.
 await p.goto(A + '#edition/nouveau');
@@ -113,6 +113,7 @@ await p.goto(A + '#horaires');
 await p.waitForTimeout(500);
 for (let j = 0; j < 7; j++) await p.check('#h-' + j);
 await p.click('#f-horaires button.bouton'); await p.waitForSelector('#horaires-ok:not([hidden])'); await photo('horaires');
+await p.goto(A + '#gestion'); await p.waitForTimeout(400); assert.ok(!(await p.isVisible('#guide')), 'guide terminé');
 
 // Une visiteuse choisit un créneau, crée son compte et retrouve sa réservation.
 const choisir = async (x, zone, h) => {
@@ -176,8 +177,15 @@ assert.equal(await nombre(), 7, 'créneaux libérés');
 
 // Une cliente ordinaire est refusée sur le lien du salon.
 const intrus = await page(); await intrus.goto(A); await intrus.waitForSelector('#acces:not([hidden])'); await entrer(intrus, '90000004');
-await intrus.waitForSelector("text=n'a pas encore l'accès"); 
+await intrus.waitForSelector("text=Il reste à l'activer"); 
 await v.goto(C); await v.waitForSelector('#annonces:not([hidden])'); await v.screenshot({ path: 'captures/web-accueil-menu.png', fullPage: true });
+// Changement de mot de passe.
+await intrus.click('nav.admin-seul a[href="#profil"]'); await intrus.click('#ouvrir-mdp');
+await intrus.fill('#mdp-actuel', 'faux-mot'); await intrus.fill('#mdp-nouveau', 'nouveau-secret'); await intrus.click('#f-mdp .bouton');
+await intrus.waitForSelector('text=Le mot de passe actuel est incorrect.');
+await intrus.fill('#mdp-actuel', 'secret-essai'); await intrus.click('#f-mdp .bouton'); await intrus.waitForSelector('#mdp-ok:not([hidden])');
+await intrus.click('#connectee .quitter'); await intrus.waitForSelector('#acces:not([hidden])');
+await intrus.fill('#numero', '90000004'); await intrus.fill('#mdp', 'nouveau-secret'); await intrus.click('#envoyer'); await intrus.waitForSelector('text=Bonjour Zeinabou');
 console.log('Rendez-vous : réussi');
 
 // Clientes, puis suppression du modèle et de sa photo.

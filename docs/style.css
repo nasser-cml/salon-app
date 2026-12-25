@@ -88,3 +88,10 @@ summary{min-height:48px;padding:12px 0;color:var(--or);font-weight:600;cursor:po
 .tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
 .tuiles a{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;background:var(--encre);border-radius:14px;color:var(--creme);text-decoration:none;font-size:15px;font-weight:600}
 .tuiles svg{flex:none;width:22px;fill:var(--or)}
+
+#guide{border:1px solid var(--or)}
+#guide .petit{margin:2px 0 6px}
+#guide a{display:flex;align-items:center;gap:12px;min-height:52px;color:var(--creme);text-decoration:none;font-weight:600}
+#guide a::before{content:"";flex:none;display:grid;place-items:center;width:26px;height:26px;border:2px solid var(--or);border-radius:50%;color:#1c1405;font-size:15px}
+#guide a.fait{color:var(--sable);font-weight:400}
+#guide a.fait::before{content:"✓";background:var(--or)}

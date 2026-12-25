@@ -371,6 +371,18 @@ export function demarrerRdv(base, salon) {
     });
   };
 
+  /** Étapes de démarrage de la propriétaire, cochées au fur et à mesure. */
+  function dessinerGuide() {
+    const fait = {
+      'g-horaires': !!(agenda?.jours && Object.keys(agenda.jours).length),
+      'g-infos': !!(salon.infos.adresse && salon.infos.whatsapp),
+      'g-modele': !!salon.modeles?.length,
+    };
+    for (const [id, oui] of Object.entries(fait)) $(id).className = oui ? 'fait' : '';
+    $('guide').hidden = !admin || agenda === null || salon.modeles === null || Object.values(fait).every(Boolean);
+  }
+  $('partager').href = whatsapp('', `Bonjour ! Découvrez nos modèles et prenez rendez-vous en ligne : ${new URL('../', location.href.split('#')[0])}\nChafa's Golden Hand`);
+
   // ---- Temps réel ----
   const ligne = (d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) });
   let horairesLus = false;
@@ -380,6 +392,7 @@ export function demarrerRdv(base, salon) {
     if (page === 'horaires' && !horairesLus) remplirHoraires();
     horairesLus = true;
     dessinerBlocages();
+    dessinerGuide();
     if (page === 'reserver') dessinerReserver();
     if (page === 'nouveau') dessinerNouveau();
     if (page === 'deplacer') dessinerDeplacer();
@@ -436,8 +449,10 @@ export function demarrerRdv(base, salon) {
       if (admin === oui) return;
       admin = oui;
       suivreCompte();
+      dessinerGuide();
     },
     salonChange() {
+      dessinerGuide();
       dessinerMiens();
       if (page === 'reserver') dessinerReserver();
       if (page === 'nouveau') dessinerNouveau();

@@ -131,11 +131,21 @@
       <button type="button" id="annuler" class="lien">Annuler</button>
       <button type="button" class="lien quitter">Se déconnecter</button>
     </form>
+    <form id="f-mdp" hidden novalidate>
+      <h1>Changer mon mot de passe</h1>
+      <label>Mot de passe actuel<input id="mdp-actuel" type="password" maxlength="128" autocomplete="current-password"></label>
+      <label>Nouveau mot de passe<input id="mdp-nouveau" type="password" maxlength="128" autocomplete="new-password"></label>
+      <p class="petit">6 caractères au minimum</p>
+      <button class="bouton">Enregistrer</button>
+      <button type="button" id="annuler-mdp" class="lien">Annuler</button>
+    </form>
     <div id="connectee" hidden>
       <h1 id="bonjour"></h1>
       <a id="proprietaire" class="bouton admin-seul" href="#gestion" hidden>Gérer mon salon</a>
       <dl class="carte"><dt>Nom</dt><dd id="v-nom"></dd><dt>WhatsApp</dt><dd id="v-tel"></dd><dt>Inscrite le</dt><dd id="v-date"></dd></dl>
       <button type="button" id="modifier" class="bouton contour">Modifier mon nom</button>
+      <button type="button" id="ouvrir-mdp" class="bouton contour">Changer mon mot de passe</button>
+      <p id="mdp-ok" class="ok" role="status" hidden>Votre mot de passe est changé.</p>
       <button type="button" class="lien quitter">Se déconnecter</button>
     </div>
     <p id="erreur" role="alert" hidden></p>
@@ -143,6 +153,13 @@
   <section id="reserve" hidden><h1>Espace propriétaire</h1><p id="reserve-texte" class="carte"></p><a class="bouton contour" href="#profil">Aller au profil</a></section>
   <section id="gestion" hidden>
     <h1>Mon salon</h1>
+    <div id="guide" class="carte" hidden>
+      <strong>Pour bien démarrer</strong>
+      <p class="petit">Touchez chaque étape, dans l'ordre.</p>
+      <a id="g-horaires" href="#horaires">Choisir mes jours et mes heures</a>
+      <a id="g-infos" href="#infos">Mettre mon adresse et mon WhatsApp</a>
+      <a id="g-modele" href="#edition/nouveau">Ajouter ma première photo avec son prix</a>
+    </div>
     <div class="chiffres">
       <div><b id="n-jour">…</b>rendez-vous aujourd'hui</div><div><b id="n-attente">…</b>à confirmer</div><div><b id="n-confirmes">…</b>confirmés</div>
       <div><b id="n-clientes">…</b>clientes</div><div><b id="n-nouvelles">…</b>nouvelles cette semaine</div><div><b id="n-modeles">…</b>modèles</div>
@@ -152,6 +169,7 @@
     <a class="bouton contour" href="#modeles">Modèles et prix</a>
     <a class="bouton contour" href="#annonce">Annonces et promotions</a>
     <a class="bouton contour" href="#infos">Adresse et contacts</a>
+    <a id="partager" class="bouton contour" href="#gestion" target="_blank" rel="noopener">Envoyer le lien à mes clientes</a>
     <a class="lien" href="../" target="_blank">Voir la page des clientes</a>
   </section>
   <section id="planning" hidden>
