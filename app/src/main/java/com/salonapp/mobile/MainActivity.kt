@@ -1,7 +1,9 @@
 package com.salonapp.mobile
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,13 +35,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val barres = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = barres, navigationBarStyle = barres)
         setContent { SalonTheme { Application() } }
     }
 }
@@ -51,7 +53,7 @@ private enum class Onglet(
     val texte: String,
     val icone: ImageVector,
 ) {
-    ACCUEIL("Accueil", "Bienvenue au salon", "Les nouveautés et les promotions du salon s'afficheront ici.", Icons.Filled.Home),
+    ACCUEIL("Accueil", "Accueil", "", Icons.Filled.Home),
     MODELES("Modèles", "Nos modèles", "Les photos, les prix et les durées seront ajoutés par la propriétaire.", Icons.Filled.Favorite),
     RENDEZ_VOUS("Agenda", "Mes rendez-vous", "La réservation sera ouverte quand les comptes clientes seront prêts.", Icons.Filled.DateRange),
     CONTACT("Contact", "Nous trouver", "L'adresse, les horaires et le numéro WhatsApp du salon seront affichés ici.", Icons.Filled.Place),
@@ -77,6 +79,14 @@ private fun Application() {
             }
         },
     ) { marges ->
+        if (actif == Onglet.ACCUEIL) {
+            Accueil(
+                voirModeles = { actif = Onglet.MODELES },
+                prendreRendezVous = { actif = Onglet.RENDEZ_VOUS },
+                modifier = Modifier.padding(marges),
+            )
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -88,7 +98,6 @@ private fun Application() {
             Text(
                 actif.titre,
                 style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
             )
             Card(

@@ -1,6 +1,6 @@
-# Application du salon
+# Chafa's Golden Hand
 
-Application Android (Kotlin, Jetpack Compose) pour un salon de coiffure et de beauté.
+Application Android (Kotlin, Jetpack Compose) pour le salon Chafa's Golden Hand : henné, tresses et coiffure, maquillage.
 
 - **État :** version d'essai, thème et menus seulement. Aucune donnée n'est enregistrée.
 - **APK :** fabriqué par GitHub à chaque envoi sur `main`, puis publié dans *Releases*.
