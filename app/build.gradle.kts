@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+val numeroVersion = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "com.salonapp.mobile"
@@ -14,8 +14,8 @@ android {
         applicationId = "com.salonapp.mobile"
         minSdk = 24
         targetSdk = 35
-        versionCode = build
-        versionName = "0.1.$build"
+        versionCode = numeroVersion
+        versionName = "0.1.$numeroVersion"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
