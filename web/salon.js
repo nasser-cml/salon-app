@@ -65,7 +65,7 @@ export function demarrerSalon(base, surChangement = () => {}) {
 
   // ---- Affichage public ----
   // Sans photo : dessin du logo correspondant à la catégorie.
-  const racine = document.body.dataset.mode === 'admin' ? '../' : '';
+  const racine = document.documentElement.dataset.mode === 'admin' ? '../' : '';
   function sansPhoto(m) {
     const c = m.categorie.toLocaleLowerCase('fr');
     const dessin = c.includes('henn') ? 'henne' : c.includes('maquil') ? 'maquillage' : /tress|natt|coif|perru|pose/.test(c) ? 'tresse' : '';
