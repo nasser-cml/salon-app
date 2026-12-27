@@ -64,9 +64,16 @@ export function demarrerSalon(base, surChangement = () => {}) {
   let saisie = false;
 
   // ---- Affichage public ----
+  // Sans photo : dessin du logo correspondant à la catégorie.
+  const racine = document.body.dataset.mode === 'admin' ? '../' : '';
+  function sansPhoto(m) {
+    const c = m.categorie.toLocaleLowerCase('fr');
+    const dessin = c.includes('henn') ? 'henne' : c.includes('maquil') ? 'maquillage' : /tress|natt|coif|perru|pose/.test(c) ? 'tresse' : '';
+    return el('span', { className: 'sans-photo' }, ...(dessin ? [el('img', { src: `${racine}${dessin}.webp`, alt: '' })] : []), el('span', {}, 'Photo à venir'));
+  }
   function carteModele(m) {
     return el('a', { className: 'modele', href: '#modele/' + m.id },
-      m.vignette ? el('img', { src: image('v' + m.id, m.vignette), alt: '' }) : el('span', { className: 'sans-photo' }, 'Photo à venir'),
+      m.vignette ? el('img', { src: image('v' + m.id, m.vignette), alt: '' }) : sansPhoto(m),
       el('strong', {}, m.nom), el('span', { className: 'prix' }, prix(m.prix)), el('small', {}, duree(m.duree)));
   }
   // Côté salon : modifier ou changer la photo directement depuis la liste.

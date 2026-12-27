@@ -99,6 +99,17 @@ await choix.setFiles('../docs/tresse.webp');
 await p.waitForSelector('text=Photo enregistrée'); await photo('liste-salon');
 assert.notEqual(await (await fetch(racine + '/photos', { headers: cles })).text(), avant);
 
+// Un modèle sans photo montre le dessin de sa catégorie.
+await p.goto(A + '#edition/nouveau');
+await p.fill('#m-nom', 'Henné essai'); await p.fill('#m-categorie', 'Henné'); await p.fill('#m-prix', '3000'); await p.fill('#m-heures', '1');
+await p.click('#f-modele button.bouton'); await p.waitForSelector('#d-modifier');
+await p.waitForFunction(() => document.getElementById('d-nom').textContent === 'Henné essai');
+await p.goto(A + '#modeles');
+await p.waitForFunction(() => document.querySelector('.sans-photo img')?.naturalWidth > 0); await photo('sans-photo');
+await p.click('#grille .modele:has(.sans-photo)'); await p.click('#d-modifier');
+await p.click('#supprimer-modele'); await p.click('#supprimer-modele');
+await p.waitForFunction(() => document.querySelectorAll('#grille .modele').length === 1);
+
 // Annonce et coordonnées.
 await p.goto(A + '#annonce');
 await p.fill('#a-titre', 'Promotion henné'); await p.fill('#a-texte', 'Exemple pour le test.'); await p.click('#f-annonce button.bouton');
