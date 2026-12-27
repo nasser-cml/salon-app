@@ -32,9 +32,21 @@ class ApplicationTest {
     }
     private fun toucherCentre() {
         val m = outils.targetContext.resources.displayMetrics
+        toucher(m.widthPixels / 2f, m.heightPixels / 2f)
+    }
+    /** Appuie comme un doigt : Android ignore les changements de page faits sans geste dans l'historique. */
+    private fun toucher(choix: String) {
+        val (x, y) = js("(()=>{const b=document.querySelector('$choix').getBoundingClientRect(),d=devicePixelRatio;return (b.x+b.width/2)*d+';'+(b.y+b.height/2)*d})()")
+            .split(';').map { it.toFloat() }
+        val coin = IntArray(2)
+        scene.onActivity { it.vue.getLocationOnScreen(coin) }
+        toucher(coin[0] + x, coin[1] + y)
+        SystemClock.sleep(500)
+    }
+    private fun toucher(x: Float, y: Float) {
         val t = SystemClock.uptimeMillis()
         for (a in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, m.widthPixels / 2f, m.heightPixels / 2f, 0)
+            val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, x, y, 0)
             e.source = InputDevice.SOURCE_TOUCHSCREEN
             outils.uiAutomation.injectInputEvent(e, true)
             SystemClock.sleep(60)
@@ -73,17 +85,20 @@ class ApplicationTest {
         attendre("/incorrect/i.test(document.getElementById('erreur').textContent)")
 
         if (!salon) {
-            js("location.hash='#modeles'")
+            toucher("nav.client-seul a:nth-child(2)")
             attendre("document.querySelectorAll('#grille .modele').length>0")
             attendre("[...document.querySelectorAll('#grille img')].every(i=>i.naturalWidth>0)")
             SystemClock.sleep(1000)
             photographier("cliente-modeles")
-            js("location.hash='#reserver'")
+            toucher("#grille .modele")
+            attendre("!document.getElementById('detail').hidden")
+            toucher("#d-reserver")
+            attendre("!document.getElementById('reserver').hidden")
             attendre("document.querySelectorAll('#r-modele option').length>1")
             photographier("cliente-reserver")
             // Le bouton retour d'Android revient à la page précédente.
             scene.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            attendre("location.hash==='#modeles'")
+            attendre("location.hash.startsWith('#modele/')")
         } else {
             assertEquals("https://nasser-cml.github.io/salon-app/", js("document.getElementById('voir-clientes').href"))
             assertTrue(js("decodeURIComponent(document.getElementById('partager').href)").contains("nasser-cml.github.io/salon-app/"))
