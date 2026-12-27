@@ -279,7 +279,7 @@ export function demarrerSalon(base, surChangement = () => {}) {
     lot.delete(doc(base, 'modeles', cible));
     lot.delete(doc(base, 'photos', cible));
     await lot.commit();
-    location.replace('#modeles');
+    if (page === 'edition') location.replace('#modeles');
   }));
   $('f-annonce').onsubmit = (ev) => {
     ev.preventDefault();

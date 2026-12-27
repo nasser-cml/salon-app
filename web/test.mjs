@@ -108,7 +108,7 @@ await p.goto(A + '#modeles');
 await p.waitForFunction(() => document.querySelector('.sans-photo img')?.naturalWidth > 0); await photo('sans-photo');
 await p.click('#grille .modele:has(.sans-photo)'); await p.click('#d-modifier');
 await p.click('#supprimer-modele'); await p.click('#supprimer-modele');
-await p.waitForFunction(() => document.querySelectorAll('#grille .modele').length === 1);
+await p.waitForFunction(() => document.querySelectorAll('#grille .modele').length === 1 && !document.getElementById('modeles').hidden);
 
 // Annonce et coordonnées.
 await p.goto(A + '#annonce');
