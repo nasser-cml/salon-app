@@ -40,6 +40,7 @@
     <h1>Nos modèles</h1>
     <a id="ajouter-modele" class="bouton" href="#edition/nouveau" hidden>Ajouter un modèle</a>
     <div id="filtres" class="filtres" hidden></div>
+    <input id="photo-rapide" type="file" accept="image/*" aria-label="Photo du modèle" hidden>
     <div id="grille" class="grille"></div>
     <p id="sans-modele" class="carte"></p>
   </section>
@@ -62,7 +63,7 @@
     <h1 id="titre-edition">Ajouter un modèle</h1>
     <form id="f-modele" novalidate>
       <img id="m-apercu" class="grande" alt="Aperçu de la photo" hidden>
-      <label class="bouton contour fichier">Choisir une photo<input id="m-photo" type="file" accept="image/*"></label>
+      <label class="bouton contour fichier"><span id="m-photo-texte">Choisir une photo</span><input id="m-photo" type="file" accept="image/*"></label>
       <label>Nom du modèle<input id="m-nom" maxlength="80"></label>
       <label>Catégorie<input id="m-categorie" maxlength="40" list="categories" autocomplete="off" placeholder="Tresses, Henné…"></label>
       <datalist id="categories"></datalist>

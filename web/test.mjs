@@ -87,6 +87,18 @@ await p.click('#d-modifier'); await p.fill('#m-prix', '12000'); await p.click('#
 await p.waitForFunction(() => /12\s000/.test(document.getElementById('d-prix').textContent) && !document.getElementById('modele').hidden);
 assert.ok(await p.isVisible('#d-photo'));
 
+// Depuis la liste : nom et prix, puis photo remplacée en un geste.
+const avant = await (await fetch(racine + '/photos', { headers: cles })).text();
+await p.goto(A + '#modeles'); await p.click('#grille .gestion-modele a.mini');
+assert.equal(await p.inputValue('#m-nom'), 'Tresses collées'); assert.equal(await p.textContent('#m-photo-texte'), 'Remplacer la photo');
+await p.fill('#m-nom', 'Nattes collées'); await p.fill('#m-prix', '9000'); await p.click('#f-modele button.bouton');
+await p.waitForFunction(() => document.getElementById('d-nom').textContent === 'Nattes collées' && /9\s000/.test(document.getElementById('d-prix').textContent));
+await p.goto(A + '#modeles');
+const [choix] = await Promise.all([p.waitForEvent('filechooser'), p.click('#grille .gestion-modele button.mini')]);
+await choix.setFiles('../docs/tresse.webp');
+await p.waitForSelector('text=Photo enregistrée'); await photo('liste-salon');
+assert.notEqual(await (await fetch(racine + '/photos', { headers: cles })).text(), avant);
+
 // Annonce et coordonnées.
 await p.goto(A + '#annonce');
 await p.fill('#a-titre', 'Promotion henné'); await p.fill('#a-texte', 'Exemple pour le test.'); await p.click('#f-annonce button.bouton');
@@ -101,7 +113,7 @@ await v.goto('http://localhost:5055/');
 await v.waitForSelector('#annonces:not([hidden])'); await v.waitForSelector('#populaires:not([hidden])');
 await v.screenshot({ path: 'captures/web-accueil-public.png', fullPage: true });
 await v.click('nav.client-seul a[href="#modeles"]'); await v.waitForSelector('#grille .modele');
-assert.ok(!(await v.isVisible('#ajouter-modele')));
+assert.ok(!(await v.isVisible('#ajouter-modele'))); assert.equal(await v.locator('.mini').count(), 0);
 await v.click('#grille .modele'); await v.waitForSelector('#detail:not([hidden])'); assert.ok(!(await v.isVisible('#d-admin')));
 await v.click('nav.client-seul a[href="#contact"]'); assert.equal(await v.getAttribute('#contact-actions a', 'href').then((h) => h.split('?')[0]), 'https://wa.me/22790000003');
 await v.screenshot({ path: 'captures/web-contact.png' });

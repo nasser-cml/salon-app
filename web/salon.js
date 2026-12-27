@@ -22,6 +22,15 @@ async function reduire(source, cote, poidsMax) {
     if (b.size <= poidsMax || q < 0.35) return Bytes.fromUint8Array(new Uint8Array(await b.arrayBuffer()));
   }
 }
+/** Lit la photo choisie et prépare la grande image et la vignette. */
+async function lirePhoto(f) {
+  const img = new Image();
+  img.src = URL.createObjectURL(f);
+  try {
+    await img.decode();
+    return { grande: await reduire(img, 1200, 220000), vignette: await reduire(img, 420, 30000) };
+  } finally { URL.revokeObjectURL(img.src); }
+}
 const adresses = new Map();
 function image(cle, octets) {
   const ancienne = adresses.get(cle);
@@ -60,6 +69,36 @@ export function demarrerSalon(base, surChangement = () => {}) {
       m.vignette ? el('img', { src: image('v' + m.id, m.vignette), alt: '' }) : el('span', { className: 'sans-photo' }, 'Photo à venir'),
       el('strong', {}, m.nom), el('span', { className: 'prix' }, prix(m.prix)), el('small', {}, duree(m.duree)));
   }
+  // Côté salon : modifier ou changer la photo directement depuis la liste.
+  let envoiPhoto = null; // { id, texte, fini }
+  let choixPhoto = null;
+  function carteGestion(m) {
+    const suivi = envoiPhoto?.id === m.id ? envoiPhoto : null;
+    const b = el('button', { type: 'button', className: 'mini contour', disabled: !!envoiPhoto && !envoiPhoto.fini,
+      onclick: () => { choixPhoto = m.id; $('photo-rapide').value = ''; $('photo-rapide').click(); } },
+    suivi?.texte || (m.vignette ? 'Remplacer la photo' : 'Mettre une photo'));
+    b.setAttribute('aria-live', 'polite');
+    const lien = el('a', { className: 'mini', href: '#edition/' + m.id }, 'Nom et prix');
+    lien.setAttribute('aria-label', 'Modifier le nom et le prix : ' + m.nom);
+    return el('div', { className: 'gestion-modele' }, carteModele(m), lien, b);
+  }
+  $('photo-rapide').onchange = async () => {
+    const f = $('photo-rapide').files[0];
+    const id = choixPhoto;
+    if (!f || !id) return;
+    const dire = (texte, fini) => { envoiPhoto = { id, texte, fini }; dessinerModeles(); };
+    dire('Envoi…', false);
+    let nouvelle;
+    try { nouvelle = await lirePhoto(f); } catch { dire('Photo illisible, réessayez', true); return; }
+    try {
+      if (!navigator.onLine) throw new Error('hors ligne');
+      const lot = writeBatch(base);
+      lot.set(doc(base, 'photos', id), { image: nouvelle.grande });
+      lot.update(doc(base, 'modeles', id), { vignette: nouvelle.vignette, photoLe: Date.now() });
+      await lot.commit();
+      dire('Photo enregistrée ✓', true);
+    } catch { dire('Échec, réessayez', true); }
+  };
   function dessinerModeles() {
     $('ajouter-modele').hidden = !admin;
     const presentes = [...new Set((modeles || []).map((m) => m.categorie))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -73,7 +112,7 @@ export function demarrerSalon(base, surChangement = () => {}) {
       return b;
     }));
     const liste = filtre === '♥ Favoris' ? aimes : (modeles || []).filter((m) => !filtre || m.categorie === filtre);
-    $('grille').replaceChildren(...liste.map(carteModele));
+    $('grille').replaceChildren(...liste.map(admin ? carteGestion : carteModele));
     $('sans-modele').hidden = liste.length > 0;
     $('sans-modele').textContent = filtre === '♥ Favoris' ? 'Touchez « Ajouter aux favoris » sur un modèle pour le retrouver ici.' : modeles === null ? 'Chargement…'
       : admin ? 'Ajoutez votre premier modèle avec le bouton ci-dessus.' : 'Les modèles du salon arrivent bientôt.';
@@ -179,6 +218,7 @@ export function demarrerSalon(base, surChangement = () => {}) {
     $('m-description').value = m?.description || '';
     $('m-populaire').checked = !!m?.populaire;
     $('m-apercu').hidden = !m?.vignette;
+    $('m-photo-texte').textContent = m?.vignette ? 'Remplacer la photo' : 'Choisir une photo';
     if (m?.vignette) $('m-apercu').src = image('v' + m.id, m.vignette);
     $('supprimer-modele').hidden = !m;
     $('f-modele').querySelector('.erreur').textContent = '';
@@ -189,17 +229,15 @@ export function demarrerSalon(base, surChangement = () => {}) {
     if (!f) return;
     const erreur = $('f-modele').querySelector('.erreur');
     erreur.textContent = '';
-    const img = new Image();
-    img.src = URL.createObjectURL(f);
     try {
-      await img.decode();
-      photo = { grande: await reduire(img, 1200, 220000), vignette: await reduire(img, 420, 30000) };
+      photo = await lirePhoto(f);
       $('m-apercu').src = image('apercu', photo.grande);
       $('m-apercu').hidden = false;
+      $('m-photo-texte').textContent = 'Remplacer la photo';
     } catch {
       photo = null;
       erreur.textContent = 'Cette photo ne peut pas être lue. Choisissez-en une autre.';
-    } finally { URL.revokeObjectURL(img.src); }
+    }
   };
   $('f-modele').onsubmit = (ev) => {
     ev.preventDefault();
@@ -306,7 +344,7 @@ export function demarrerSalon(base, surChangement = () => {}) {
       page = nom;
       cible = parametre || null;
       if (nom === 'modeles' && parametre === 'favoris') filtre = '♥ Favoris';
-      if (nom === 'modeles') dessinerModeles();
+      if (nom === 'modeles') { if (envoiPhoto?.fini) envoiPhoto = null; dessinerModeles(); }
       if (nom === 'modele') dessinerModele();
       if (nom === 'edition') remplirEdition();
       if (nom === 'infos') { saisie = false; $('infos-ok').hidden = true; remplirInfos(); }
