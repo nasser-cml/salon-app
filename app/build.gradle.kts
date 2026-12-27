@@ -1,7 +1,6 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val numeroVersion = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
@@ -16,42 +15,47 @@ android {
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = numeroVersion
-        versionName = "0.2.$numeroVersion"
+        versionName = "0.3.$numeroVersion"
     }
-    val cleEssai = rootProject.file("essai.keystore")
-    if (cleEssai.exists()) {
-        signingConfigs.getByName("debug") {
-            storeFile = cleEssai
-            storePassword = "android"
-            keyAlias = "essai"
-            keyPassword = "android"
+    // Deux applications issues du même code : une pour les clientes, une pour le salon.
+    flavorDimensions += "espace"
+    productFlavors {
+        create("cliente") { dimension = "espace"; buildConfigField("String", "PAGE", "\"index.html\"") }
+        create("salon") {
+            dimension = "espace"
+            applicationIdSuffix = ".salon"
+            buildConfigField("String", "PAGE", "\"admin/index.html\"")
         }
     }
+    val cle = signingConfigs.getByName("debug")
+    val cleEssai = rootProject.file("essai.keystore")
+    if (cleEssai.exists()) {
+        cle.storeFile = cleEssai
+        cle.storePassword = "android"
+        cle.keyAlias = "essai"
+        cle.keyPassword = "android"
+    }
+    buildTypes { getByName("release") { signingConfig = cle } }
+    testBuildType = "release"
+
+    // Les pages de l'application sont celles du dossier docs/, incluses dans l'APK.
+    sourceSets.getByName("main").assets.srcDir("../docs")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
+    buildFeatures { buildConfig = true }
+    lint { checkReleaseBuilds = false }
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.webkit:webkit:1.12.1")
 
-    testImplementation("junit:junit:4.13.2")
-    androidTestImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
 }

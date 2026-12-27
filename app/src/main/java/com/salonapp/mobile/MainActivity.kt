@@ -1,128 +1,130 @@
 package com.salonapp.mobile
 
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewClientCompat
 
+/** Affiche les pages incluses dans l'APK. Seules les données (modèles, rendez-vous…) viennent d'Internet. */
 class MainActivity : ComponentActivity() {
+    lateinit var vue: WebView
+        private set
+    private var photoDemandee: ValueCallback<Array<Uri>>? = null
+    private val choisirPhoto = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val photo = r.data?.data?.takeIf { r.resultCode == Activity.RESULT_OK }
+        photoDemandee?.onReceiveValue(photo?.let { arrayOf(it) })
+        photoDemandee = null
+    }
+
+    @SuppressLint("SetJavaScriptEnabled") // Uniquement nos propres pages : tout autre lien s'ouvre ailleurs.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Base.demarrer(this)
         val barres = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = barres, navigationBarStyle = barres)
-        setContent { SalonTheme { Application() } }
-    }
-}
 
-/** Les cinq onglets de l'espace cliente. */
-private enum class Onglet(
-    val menu: String,
-    val titre: String,
-    val texte: String,
-    val icone: ImageVector,
-) {
-    ACCUEIL("Accueil", "Accueil", "", Icons.Filled.Home),
-    MODELES("Modèles", "Nos modèles", "Les photos, les prix et les durées seront ajoutés par la propriétaire.", Icons.Filled.Favorite),
-    RENDEZ_VOUS("Agenda", "Mes rendez-vous", "La réservation arrive dans une prochaine version. Vous pouvez déjà créer votre compte dans Profil.", Icons.Filled.DateRange),
-    CONTACT("Contact", "Nous trouver", "L'adresse, les horaires et le numéro WhatsApp du salon seront affichés ici.", Icons.Filled.Place),
-    PROFIL("Profil", "Mon profil", "", Icons.Filled.Person),
-}
+        val fichiers = WebViewAssetLoader.Builder()
+            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+        vue = WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            webViewClient = object : WebViewClientCompat() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                    fichiers.shouldInterceptRequest(request.url)
 
-@Composable
-private fun Application(compte: CompteModele = viewModel()) {
-    var actif by rememberSaveable { mutableStateOf(Onglet.ACCUEIL) }
-    BackHandler(enabled = actif != Onglet.ACCUEIL) { actif = Onglet.ACCUEIL }
-
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                Onglet.entries.forEach { onglet ->
-                    NavigationBarItem(
-                        selected = onglet == actif,
-                        onClick = { actif = onglet },
-                        icon = { Icon(onglet.icone, contentDescription = null) },
-                        label = { Text(onglet.menu, maxLines = 1) },
-                    )
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (request.url.host == HOTE) return false
+                    ouvrirAilleurs(request.url)
+                    return true
                 }
             }
-        },
-    ) { marges ->
-        if (actif == Onglet.ACCUEIL) {
-            Accueil(
-                voirModeles = { actif = Onglet.MODELES },
-                prendreRendezVous = { actif = Onglet.RENDEZ_VOUS },
-                modifier = Modifier.padding(marges),
-            )
-            return@Scaffold
-        }
-        if (actif == Onglet.PROFIL) {
-            Profil(compte, Modifier.padding(marges).consumeWindowInsets(marges))
-            return@Scaffold
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(marges)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Text(
-                actif.titre,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                ),
-            ) {
-                Text(
-                    actif.texte,
-                    modifier = Modifier.padding(20.dp),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    webView: WebView,
+                    filePathCallback: ValueCallback<Array<Uri>>,
+                    fileChooserParams: FileChooserParams,
+                ): Boolean {
+                    photoDemandee?.onReceiveValue(null)
+                    photoDemandee = filePathCallback
+                    try {
+                        choisirPhoto.launch(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"))
+                    } catch (_: ActivityNotFoundException) {
+                        photoDemandee?.onReceiveValue(null)
+                        photoDemandee = null
+                        prevenir("Aucune galerie de photos trouvée.")
+                    }
+                    return true
+                }
             }
-            Text(
-                "Version d'essai ${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodySmall,
-            )
         }
+        val cadre = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(vue, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
+        setContentView(cadre)
+        ViewCompat.setOnApplyWindowInsetsListener(cadre) { v, marges ->
+            val m = marges.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
+            )
+            v.setPadding(m.left, m.top, m.right, m.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (vue.canGoBack()) vue.goBack() else finish()
+            }
+        })
+        if (savedInstanceState == null || vue.restoreState(savedInstanceState) == null) {
+            vue.loadUrl("https://$HOTE/${BuildConfig.PAGE}")
+        }
+    }
+
+    /** WhatsApp, téléphone, Google Maps : chacun dans sa propre application. */
+    private fun ouvrirAilleurs(adresse: Uri) {
+        if (adresse.scheme !in setOf("https", "http", "tel", "mailto")) return
+        val action = if (adresse.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW
+        try {
+            startActivity(Intent(action, adresse))
+        } catch (_: ActivityNotFoundException) {
+            prevenir("Aucune application ne peut ouvrir ce lien.")
+        }
+    }
+
+    private fun prevenir(texte: String) = Toast.makeText(this, texte, Toast.LENGTH_LONG).show()
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        vue.saveState(outState)
+    }
+
+    override fun onDestroy() {
+        vue.destroy()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val HOTE = WebViewAssetLoader.DEFAULT_DOMAIN
     }
 }

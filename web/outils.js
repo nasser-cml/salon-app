@@ -61,3 +61,7 @@ export const jourCourt = (date) => new Date(date + 'T12:00:00Z')
   .toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const heure = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 export const plusJours = (date, n) => new Date(Date.parse(date + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+/** Lien public des clientes, y compris depuis l'application Android où les pages sont incluses. */
+export const LIEN_CLIENTES = location.hostname.endsWith('androidplatform.net') ? 'https://nasser-cml.github.io/salon-app/'
+  : new URL(ADMIN ? '../' : './', location.href.split('#')[0]).href;

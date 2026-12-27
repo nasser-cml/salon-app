@@ -4,7 +4,7 @@ import {
   serverTimestamp, Bytes,
 } from 'firebase/firestore';
 import { normaliser, afficher } from './telephone.js';
-import { $, el, prix, duree, aujourdhui, jour, whatsapp, envoyer, confirmer } from './outils.js';
+import { $, el, prix, duree, aujourdhui, jour, whatsapp, envoyer, confirmer, LIEN_CLIENTES } from './outils.js';
 
 const CATEGORIES = ['Tresses', 'Coiffure', 'Perruques', 'Poses', 'Henné', 'Maquillage', 'Soins'];
 
@@ -166,7 +166,7 @@ export function demarrerSalon(base, surChangement = () => {}) {
         el('strong', {}, a.titre), el('p', {}, a.texte),
         el('small', {}, a.fin ? (a.fin < aujourdhui() ? 'Terminée' : 'Visible jusqu\'au ' + a.fin.split('-').reverse().join('/')) : 'Sans date de fin'),
         el('a', { className: 'bouton contour', target: '_blank', rel: 'noopener',
-          href: whatsapp('', `*${a.titre}*\n${a.texte}\n\nChafa's Golden Hand : ${new URL('../', location.href.split('#')[0])}`) }, 'Partager sur WhatsApp'));
+          href: whatsapp('', `*${a.titre}*\n${a.texte}\n\nChafa's Golden Hand : ${LIEN_CLIENTES}`) }, 'Partager sur WhatsApp'));
       const suppr = el('button', { type: 'button', className: 'lien danger' }, 'Supprimer');
       suppr.onclick = () => confirmer(suppr, () => envoyer(zone, () => deleteDoc(doc(base, 'annonces', a.id))));
       zone.append(suppr, el('p', { className: 'erreur' }));

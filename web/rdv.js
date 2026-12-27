@@ -5,8 +5,7 @@ import {
 } from 'firebase/firestore';
 import { normaliser, afficher } from './telephone.js';
 import {
-  $, el, prix, duree, maintenant, aujourdhui, whatsapp, envoyer, confirmer, jourLong, jourCourt, heure, plusJours, ADMIN,
-} from './outils.js';
+  $, el, prix, duree, maintenant, aujourdhui, whatsapp, envoyer, confirmer, jourLong, jourCourt, heure, plusJours, ADMIN, LIEN_CLIENTES } from './outils.js';
 
 const PAS = 30; // minutes par créneau
 const SEMAINE = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
@@ -381,7 +380,8 @@ export function demarrerRdv(base, salon) {
     for (const [id, oui] of Object.entries(fait)) $(id).className = oui ? 'fait' : '';
     $('guide').hidden = !admin || agenda === null || salon.modeles === null || Object.values(fait).every(Boolean);
   }
-  $('partager').href = whatsapp('', `Bonjour ! Découvrez nos modèles et prenez rendez-vous en ligne : ${new URL('../', location.href.split('#')[0])}\nChafa's Golden Hand`);
+  $('voir-clientes').href = LIEN_CLIENTES;
+  $('partager').href = whatsapp('', `Bonjour ! Découvrez nos modèles et prenez rendez-vous en ligne : ${LIEN_CLIENTES}\nChafa's Golden Hand`);
 
   // ---- Temps réel ----
   const ligne = (d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) });

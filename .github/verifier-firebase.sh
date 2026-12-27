@@ -1,6 +1,6 @@
 #!/bin/sh
 # Lecture seule : vérifie la clé, la connexion par mot de passe et les règles publiées.
-cle=$(grep -o 'AIza[A-Za-z0-9_-]*' app/src/main/java/com/salonapp/mobile/Base.kt)
+cle=$(grep -o 'AIza[A-Za-z0-9_-]*' web/app.js)
 api=https://identitytoolkit.googleapis.com/v1
 curl -s "$api/projects?key=$cle" | grep -q projectId || { echo "Clé refusée"; exit 1; }
 echo "Clé acceptée"
